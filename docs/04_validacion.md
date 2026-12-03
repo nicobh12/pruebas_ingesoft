@@ -1,0 +1,134 @@
+# Reporte de la Fase 4 — Validación
+
+Fecha: 2026-12-03
+Commit de construcción: `a12ac4e`
+Commit de la corrección de aceptación: `183c9ba`
+
+## 1. Entorno y comandos
+
+| Elemento | Valor |
+|---|---|
+| Sistema | Windows, PowerShell |
+| Python | 3.13.7 |
+| pytest | 9.2.0 |
+| Persistencia | Repositorios en memoria |
+| Red / base de datos / azar | No usados |
+| Reloj | `RelojFijo` (2026-01-15T10:00:00Z) |
+
+Comandos ejecutados:
+
+```powershell
+python -m pytest -q
+python tools/verificar_congelamiento.py
+python tools/medir_rendimiento.py
+```
+
+## 2. Resultado funcional
+
+```text
+125 tests collected
+125 passed
+```
+
+- 0 fallos.
+- 0 errores de colección.
+- 125 IDs `CP-CUxx-nnn` únicos; 0 duplicados.
+- `tests/` coincide con el manifiesto regenerado después de la corrección
+  aprobada de `CP-CU04-044` y `CP-CU04-045`.
+- `python tools/verificar_congelamiento.py` → `Congelamiento intacto.`
+
+### 2.1 Distribución por nivel
+
+| Nivel | Casos | Evidencia |
+|---|---:|---|
+| Unidad | 62 | Reglas de negocio aisladas: KYC, cupo, scoring, cuota, pago. |
+| Componente | 43 | Servicio + adaptadores en memoria: registro, solicitud, evaluación, pago. |
+| Sistema | 12 | Controlador + sistema completo en memoria. |
+| Rendimiento | 4 | RNF01, RNF03, RNF07 y RNF10. |
+| Aceptación | 4 | Contrato observable de CU02 y CU04. |
+| **Total** | **125** | |
+
+## 3. Rendimiento medido
+
+El arnés `tools/medir_rendimiento.py` repite los escenarios de
+`tests/performance/test_rendimiento.py`. Los tiempos son de una ejecución
+académica en memoria y no sustituyen una prueba de producción.
+
+| Escenario | p50 | p95 | Máximo | Umbral | Resultado |
+|---|---:|---:|---:|---:|---|
+| 500 evaluaciones (RNF03/RNF01) | 0,02 ms | 0,03 ms | 0,10 ms | 30 s | OK |
+| 200 consultas por cédula (RNF07) | 0,78 ms | 1,12 ms | 1,76 ms | 3 s | OK |
+| 200 registros de pago (RNF07) | 0,01 ms | 0,01 ms | 0,05 ms | 3 s | OK |
+| 200 comprobantes (RNF10) | 0,01 ms | 0,01 ms | 0,12 ms | 30 s | OK |
+
+Lectura:
+
+- No hay pérdida de evaluaciones: las 500 solicitudes terminan en `APROBADA` o
+  `RECHAZADA`.
+- Las 200 consultas devuelven créditos y las 200 operaciones de pago generan su
+  comprobante.
+- Los umbrales se cumplen con varios órdenes de magnitud de margen en memoria.
+  El resultado no demuestra el comportamiento bajo latencia de red, base de
+  datos o dispositivos reales.
+
+## 4. Recalculo de complejidad ciclomática
+
+Convención: se cuentan las decisiones de negocio declaradas en la Fase 2. Los
+recorridos simples de colecciones se modelan como un nodo de acción compuesta,
+sin ramas internas; esta convención se fijó antes de construir y aplica a
+`Pago.confirmar`.
+
+| Operación | Nodos | Aristas | V(G) = E−N+2 | Regiones | Predicados+1 | Caminos básicos |
+|---|---:|---:|---:|---:|---:|---|
+| `Cliente.registrar_intento_kyc` | 8 | 9 | 3 | 3 | 3 | fallo no terminal; tercer fallo; éxito |
+| `Solicitud.respeta_limite` | 7 | 8 | 3 | 3 | 3 | rechazo por ingreso; rechazo por tope; aceptación |
+| `EvaluadorRiesgo.decidir` | 10 | 12 | 4 | 4 | 4 | listas; central no disponible; puntaje bajo; aprobación |
+| `Cuota.valor_pendiente` | 5 | 5 | 2 | 2 | 2 | pendiente; pagada |
+| `Pago.confirmar` | 8 | 9 | 3 | 3 | 3 | confirma; estado inválido; monto insuficiente |
+
+Los tres métodos coinciden por aristas−nodos+2, regiones y predicados+1. El
+código mantiene exactamente las guardas previstas; no se añadieron validaciones
+que cambien los caminos.
+
+## 5. Cobertura de requerimientos
+
+| Tipo | Cobertura | Evidencia |
+|---|---|---|
+| RF | 26/26 con casos automatizados | Matriz `tests/trazabilidad/matriz_cp.csv` y suite completa. |
+| RNF | 11/11 cubiertos por diseño; 4 con verificación externa o parcial | Ver detalle abajo. |
+
+| RNF | Estado en esta fase |
+|---|---|
+| RNF01 | Automatizado: `CP-CU03-027`, `CP-CU03-030`. |
+| RNF02 | Simulado: puerto `Cifrador` y `CP-CU01-014`; el cifrado real requiere inspección del adaptador de producción. |
+| RNF03 | Automatizado en memoria: `CP-CU03-030`. |
+| RNF04 | Pendiente externo: dispositivo Android 9+ con 2 GB. |
+| RNF05 | Parcial: bitácora con fecha, usuario y resultado; la retención de 5 años es política operativa. |
+| RNF06 | Pendiente documental/CI: el pipeline que impide desplegar scoring sin pruebas. |
+| RNF07 | Automatizado con umbral `[VALIDAR]`: `CP-CU04-040`, `CP-CU04-041`. |
+| RNF08 | Automatizado: `CP-CU01-010`, `CP-CU01-014`. |
+| RNF09 | Parcial: borrador y vigencia en backend; persistencia local del dispositivo fuera de alcance. |
+| RNF10 | Automatizado: `CP-CU04-023`, `CP-CU04-042`, `CP-CU04-044`. |
+| RNF11 | Automatizado: `CP-CU03-024`, `CP-CU04-032`. |
+
+**Conclusión de cobertura:** el backend queda validado por pruebas. RNF02,
+RNF04, RNF06 y parte de RNF09 requieren evidencia externa; RNF07 sigue marcado
+`[VALIDAR]` en el consolidado y se reporta con el umbral medido.
+
+## 6. Hallazgos y acciones
+
+| Hallazgo | Acción | Estado |
+|---|---|---|
+| `CP-CU04-044` y `CP-CU04-045` registraban dos veces el mismo documento y contradecían `CP-CU01-013`. | Se eliminó la llamada redundante a `registrar_cliente`, con aprobación del usuario; se regeneró el manifiesto. | Corregido en `183c9ba`. |
+| Los umbrales de RNF07 son un supuesto `[VALIDAR]`. | Se midió p95 y se declara el entorno académico. | Documentado. |
+| Las pruebas de rendimiento no modelan red ni base de datos. | Se reporta la limitación y no se extrapola a producción. | Documentado. |
+| RNF02, RNF04, RNF06 y RNF09 no son demostrables solo con pytest. | Se listan como verificación externa o parcial para el informe final. | Pendiente externo. |
+
+## 7. Criterio de salida de la Fase 4
+
+- 125/125 casos ejecutados y en verde.
+- 0 modificaciones no justificadas a `tests/`.
+- Manifiesto verificado.
+- Percentiles de rendimiento medidos y reportados.
+- Hallazgos externos documentados.
+- Insumos listos para la Fase 5 (`TRABAJO_FINAL.md`).

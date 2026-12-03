@@ -8,7 +8,7 @@
 | 1. Especificación y diseño GRASP | Completada y aprobada | [`docs/01_diseno_grasp.md`](docs/01_diseno_grasp.md) |
 | 2. Diseño de pruebas y `tests/` congelados | Completada y aprobada | [`docs/02_diseno_pruebas.md`](docs/02_diseno_pruebas.md), `tests/` y `tests/FROZEN.sha256`. |
 | 3. Construcción con el agente | Completada; 125/125 en verde | `src/` completo y [`docs/03_reporte_fase3.md`](docs/03_reporte_fase3.md). |
-| 4. Validación | Pendiente de aprobación | Reporte de ejecución de pytest. |
+| 4. Validación | Completada; 125/125 y rendimiento medido | [`docs/04_validacion.md`](docs/04_validacion.md). |
 | 5. Informe final | Pendiente | `TRABAJO_FINAL.md` con las 11 secciones. |
 
 ## Contenido de la Fase 1
@@ -44,6 +44,19 @@ esperado de la Fase 2. La Fase 3 construye el código sin modificar `tests/`.
   [`docs/03_reporte_fase3.md`](docs/03_reporte_fase3.md).
 - `tests/FROZEN.sha256` regenerado (27 archivos) y verificado:
   `Congelamiento intacto.`
+
+## Contenido de la Fase 4
+
+- `python -m pytest -q`: 125/125 en verde.
+- 125 IDs únicos; 62 unidad, 43 componente, 12 sistema, 4 rendimiento y 4
+  aceptación.
+- Rendimiento medido con `python tools/medir_rendimiento.py`: p95 muy por debajo
+  de los umbrales en el entorno académico en memoria.
+- Recalculo de V(G) por aristas−nodos+2, regiones y predicados+1 para las cinco
+  operaciones medidas.
+- Cobertura RF 26/26 y RNF 11/11 con salvedades externas para RNF02, RNF04,
+  RNF06 y RNF09.
+- Detalle en [`docs/04_validacion.md`](docs/04_validacion.md).
 
 Comandos:
 
