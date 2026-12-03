@@ -2,11 +2,12 @@
 
 **Curso:** IS714 — Ingeniería del Software I  
 **Trabajo:** Diseño, construcción y validación de cuatro casos de uso de una plataforma FinTech de microcréditos  
-**Integrantes:** `[COMPLETAR: nombres y códigos]`  
+**Integrantes:**
+- Nicolle Bustamante Hernández
+- Juan Fernando Cano Duque
+
 **Docente:** Alejandro Ospina Mejía  
-**Fecha:** 3 de diciembre de 2026  
-**Versión:** 1.0 — Informe final  
-**Base normativa:** *Consolidado Caso de Estudio FinTech* (Ciclo 2). Cuando el consolidado y la guía difieren, manda el consolidado, tal como lo declara su introducción.
+**Fecha:** 3 de diciembre de 2026    
 
 ---
 
