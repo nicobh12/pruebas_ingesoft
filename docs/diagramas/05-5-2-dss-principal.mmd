@@ -1,0 +1,21 @@
+sequenceDiagram
+    autonumber
+    actor C as Cliente
+    participant APP as :AppMicrocreditos
+    participant SMS as :ServicioSMS
+
+    C->>APP: simularCredito(monto, plazo)
+    alt monto dentro del cupo
+        APP-->>C: cuotaYTotalAPagar(cuota, total, tasaEA)
+    else monto sobre el cupo
+        APP-->>C: ajustarAMontoMaximoAutorizado(montoMaximo)
+    end
+    C->>APP: ingresarDatosEIngreso(ingresoMensual, ocupacion)
+    C->>APP: autorizarTratamientoDatosYConsultas(consentimiento)
+    opt diligenciamiento asistido por asesor (RF16)
+        APP->>SMS: enviarCodigoVerificacion(celular)
+        SMS-->>C: codigo OTP
+        C->>APP: ingresarCodigoOTP(codigo)
+    end
+    C->>APP: enviarSolicitud()
+    APP-->>C: solicitudRegistradaEnviada

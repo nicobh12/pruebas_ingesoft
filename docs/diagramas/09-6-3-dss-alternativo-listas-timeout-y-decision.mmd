@@ -1,0 +1,25 @@
+sequenceDiagram
+    autonumber
+    participant APP as :AppMicrocreditos
+    participant LIS as :ListasRestrictivas
+    participant CEN as :CentralRiesgo
+    participant SMS as :ServicioSMS
+    participant BIT as :Bitacora
+
+    APP->>LIS: consultar(documento)
+    alt coincidencia en listas
+        LIS-->>APP: coincidencia
+        APP->>BIT: registrarMotivoRechazo(RF11)
+        APP->>SMS: notificarRechazoGenerico()
+        Note over APP: solicitud Rechazada sin revelar el motivo
+    else sin coincidencia
+        LIS-->>APP: sinCoincidencias
+        APP->>CEN: consultarHistorial(documento)
+        alt timeout mayor a 10 s
+            CEN--xAPP: sinRespuesta
+            APP->>APP: marcarEnRevisionManual(RF10)
+        else respuesta oportuna
+            CEN-->>APP: reporteCrediticio
+            APP->>APP: decidirPorPuntaje()
+        end
+    end

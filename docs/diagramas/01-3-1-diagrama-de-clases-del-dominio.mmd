@@ -1,0 +1,137 @@
+classDiagram
+    direction LR
+
+    class Cliente {
+        +numero_documento : str
+        +nombre_completo : str
+        +celular : str
+        +correo : str
+        +ingreso_mensual : Decimal
+        +zona : str
+        +estado : EstadoCliente
+        +intentos_kyc : int
+        +celular_verificado : bool
+        +fecha_autorizacion : datetime
+        +historial_positivo : bool
+        +autorizar_tratamiento(fecha, version)
+        +registrar_intento_kyc(exitoso)
+        +esta_validado() bool
+        +crear_solicitud(monto, plazo, autorizacion, politica) Solicitud
+        +actualizar_datos_laborales(ingreso, ocupacion)
+        +calcular_monto_maximo(politica) Decimal
+    }
+
+    class Solicitud {
+        +numero : str
+        +monto : Decimal
+        +plazo_meses : int
+        +fecha_envio : datetime
+        +estado : EstadoSolicitud
+        +autorizacion_centrales : bool
+        +asesor_id : str
+        +respeta_limite() bool
+        +monto_maximo_autorizado() Decimal
+        +marcar_enviada(fecha)
+        +marcar_en_evaluacion()
+        +aprobar(evaluacion, fecha)
+        +rechazar(evaluacion, fecha)
+        +marcar_revision_manual(analista)
+        +registrar_evaluacion(puntaje, decision, motivo, fecha) Evaluacion
+        +otorgar_credito(tasa, fecha) Credito
+        +esta_pendiente() bool
+    }
+
+    class Evaluacion {
+        +puntaje : int
+        +decision : DecisionEvaluacion
+        +motivo_rechazo : str
+        +fecha_decision : datetime
+        +origen : str
+    }
+
+    class Credito {
+        +numero : str
+        +monto_aprobado : Decimal
+        +tasa_mensual : Decimal
+        +fecha_desembolso : date
+        +estado : EstadoCredito
+        +saldo_pendiente : Decimal
+        +porcentaje_pagado() Decimal
+        +esta_activo() bool
+        +cuotas_pendientes() list~Cuota~
+        +siguiente_cuota() Cuota
+    }
+
+    class Cuota {
+        +numero : int
+        +valor : Decimal
+        +fecha_vencimiento : date
+        +estado : EstadoCuota
+        +valor_pendiente() Decimal
+        +dias_atraso(fecha) int
+        +marcar_en_verificacion()
+        +marcar_pagada()
+        +marcar_atrasada()
+        +marcar_en_cobranza()
+        +marcar_pago_rechazado()
+        +revertir_a_atrasada()
+    }
+
+    class Pago {
+        +id_transaccion : str
+        +monto_pagado : Decimal
+        +fecha_pago : datetime
+        +canal : CanalRecaudo
+        +estado : EstadoConciliacion
+        +distribucion_pendiente : bool
+        +escalado : bool
+        +total_cuotas() Decimal
+        +esta_en_conciliacion() bool
+        +confirmar()
+        +rechazar(motivo)
+        +revertir_cuotas()
+    }
+
+    class PoliticaCupo {
+        <<interface>>
+        +multiplicador() int
+        +tope_absoluto() Decimal
+        +limite_por_ingreso(ingreso) Decimal
+    }
+    class CupoEstandar
+    class CupoHistorialPositivo
+
+    class CalculadoraAmortizacion {
+        +calcular_cuota(monto, tasa, plazo) Decimal
+        +generar_cuotas(monto, tasa, plazo, fecha) list~Cuota~
+    }
+    class MotorScoring {
+        +calcular(cliente, solicitud, reporte) int
+    }
+    class EvaluadorRiesgo {
+        +decidir(solicitud, listas, reporte, central_disponible) ResultadoDecision
+    }
+    class SimuladorCredito {
+        +simular(monto, plazo, cliente, politica) SimulacionCredito
+    }
+    class Configuracion {
+        +tope_monto : Decimal
+        +puntaje_minimo : int
+        +tasa_mensual : Decimal
+        +umbral_pagado : Decimal
+        +horas_borrador : int
+        +max_intentos_kyc : int
+        +dias_conciliacion : int
+    }
+
+    Cliente "1" --> "0..*" Solicitud : realiza
+    Solicitud "1" --> "0..1" Evaluacion : registra
+    Solicitud "1" --> "0..1" Credito : origina
+    Credito "1" *-- "1..*" Cuota : compone
+    Pago "0..*" --> "1..*" Cuota : aplica
+    CupoEstandar ..|> PoliticaCupo
+    CupoHistorialPositivo ..|> PoliticaCupo
+    Solicitud --> PoliticaCupo : usa
+    SimuladorCredito --> CalculadoraAmortizacion
+    EvaluadorRiesgo --> MotorScoring
+    EvaluadorRiesgo --> Configuracion

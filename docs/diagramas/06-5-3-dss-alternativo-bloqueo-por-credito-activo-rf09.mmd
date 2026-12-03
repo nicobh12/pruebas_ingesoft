@@ -1,0 +1,13 @@
+sequenceDiagram
+    autonumber
+    actor C as Cliente
+    participant APP as :AppMicrocreditos
+
+    C->>APP: solicitarCredito(monto, plazo)
+    APP->>APP: consultarCreditosActivos(documento)
+    alt credito activo con saldo pagado menor al 80 por ciento
+        APP-->>C: solicitudBloqueada(motivo)
+        Note over C,APP: RF09: no se crea la solicitud
+    else sin credito activo o pagado al menos 80 por ciento
+        APP-->>C: simulacionHabilitada
+    end

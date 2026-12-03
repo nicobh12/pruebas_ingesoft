@@ -1,0 +1,22 @@
+sequenceDiagram
+    autonumber
+    actor CAJ as Cajera
+    participant APP as :AppMicrocreditos
+
+    CAJ->>APP: identificarCliente(cedula)
+    alt sin credito activo con cuotas pendientes
+        APP-->>CAJ: sinCreditoActivo (RF23)
+        Note over CAJ: no se permite registrar el pago
+    else varios creditos con cuotas pendientes
+        APP-->>CAJ: listaDeCreditos (RF24)
+        CAJ->>APP: seleccionarCredito(numero)
+        APP-->>CAJ: cuotaPendienteYFechaLimite()
+    else un credito
+        APP-->>CAJ: cuotaPendienteYFechaLimite()
+    end
+    CAJ->>APP: seleccionarCuotaAdicional(numeroCuota)
+    APP-->>CAJ: subtotalActualizado()
+    CAJ->>APP: ingresarValorRecibido(montoDosCuotas)
+    APP-->>CAJ: resultadoVerificacion(ok)
+    CAJ->>APP: registrarPago()
+    APP-->>CAJ: pagoEnVerificacion(montoTotal, distribucionPendiente)

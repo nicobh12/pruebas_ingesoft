@@ -1,0 +1,98 @@
+classDiagram
+    direction LR
+
+    class ControladorSolicitarCredito {
+        +simular(documento, monto, plazo) SimulacionCredito
+        +registrar(documento, monto, plazo, ingreso, ocupacion, autorizacion, asesor, otp) Solicitud
+        +guardar_borrador(documento, monto, plazo, ingreso, ocupacion) Solicitud
+        +recuperar_borrador(documento) Solicitud
+        +panel(asesor, zona) list~Solicitud~
+    }
+
+    class ServicioSolicitudCredito {
+        +simular(documento, monto, plazo) SimulacionCredito
+        +registrar(documento, monto, plazo, ingreso, ocupacion, autorizacion, asesor, otp) Solicitud
+        +guardar_borrador(documento, monto, plazo, ingreso, ocupacion) Solicitud
+        +recuperar_borrador(documento) Solicitud
+    }
+
+    class ServicioPanelAsesor {
+        +solicitudes_pendientes(asesor, zona) list~Solicitud~
+    }
+
+    class Cliente {
+        +ingreso_mensual : Decimal
+        +historial_positivo : bool
+        +crear_solicitud(monto, plazo, autorizacion, politica) Solicitud
+        +calcular_monto_maximo(politica) Decimal
+    }
+
+    class Solicitud {
+        +monto : Decimal
+        +plazo_meses : int
+        +estado : EstadoSolicitud
+        +respeta_limite() bool
+        +monto_maximo_autorizado() Decimal
+        +esta_pendiente() bool
+    }
+
+    class PoliticaCupo {
+        <<interface>>
+        +multiplicador() int
+        +tope_absoluto() Decimal
+        +limite_por_ingreso(ingreso) Decimal
+    }
+
+    class CupoEstandar
+    class CupoHistorialPositivo
+
+    class SimuladorCredito {
+        +simular(monto, plazo, cliente, politica) SimulacionCredito
+    }
+
+    class CalculadoraAmortizacion {
+        +calcular_cuota(monto, tasa, plazo) Decimal
+        +generar_cuotas(monto, tasa, plazo, fecha) list~Cuota~
+    }
+
+    class RepositorioSolicitudes {
+        <<interface>>
+        +guardar(solicitud)
+        +buscar(numero) Solicitud
+    }
+
+    class RepositorioCreditos {
+        <<interface>>
+        +activos_por_documento(documento) list~Credito~
+    }
+
+    class ServicioOTP {
+        <<interface>>
+        +validar(celular, codigo) bool
+    }
+
+    class PublicadorEventos {
+        <<interface>>
+        +publicar(evento)
+    }
+
+    class Reloj {
+        <<interface>>
+        +ahora() datetime
+    }
+
+    ControladorSolicitarCredito --> ServicioSolicitudCredito
+    ControladorSolicitarCredito --> ServicioPanelAsesor
+    ServicioSolicitudCredito --> Cliente
+    ServicioSolicitudCredito --> RepositorioSolicitudes
+    ServicioSolicitudCredito --> RepositorioCreditos
+    ServicioSolicitudCredito --> SimuladorCredito
+    ServicioSolicitudCredito --> ServicioOTP
+    ServicioSolicitudCredito --> PublicadorEventos
+    ServicioSolicitudCredito --> Reloj
+    Cliente --> Solicitud : crea
+    Solicitud --> PoliticaCupo
+    CupoEstandar ..|> PoliticaCupo
+    CupoHistorialPositivo ..|> PoliticaCupo
+    SimuladorCredito --> CalculadoraAmortizacion
+    ServicioPanelAsesor --> RepositorioSolicitudes

@@ -1,0 +1,102 @@
+classDiagram
+    direction LR
+
+    class ControladorEvaluarSolicitud {
+        +evaluar(numero) ResultadoEvaluacion
+    }
+
+    class ServicioEvaluacionSolicitud {
+        +evaluar(numero) ResultadoEvaluacion
+    }
+
+    class EvaluadorRiesgo {
+        +decidir(solicitud, listas, reporte, central_disponible) ResultadoDecision
+    }
+
+    class MotorScoring {
+        +calcular(cliente, solicitud, reporte) int
+    }
+
+    class Solicitud {
+        +estado : EstadoSolicitud
+        +marcar_en_evaluacion()
+        +marcar_revision_manual(analista)
+        +registrar_evaluacion(puntaje, decision, motivo, fecha) Evaluacion
+    }
+
+    class Evaluacion {
+        +puntaje : int
+        +decision : DecisionEvaluacion
+        +motivo_rechazo : str
+    }
+
+    class ResultadoDecision {
+        +decision : DecisionEvaluacion
+        +puntaje : int
+        +motivo : str
+        +requiere_revision : bool
+    }
+
+    class ResultadoListas {
+        +coincidencia : bool
+        +listas : tuple
+    }
+
+    class ReporteCentral {
+        +puntaje : int
+        +moras_12m : int
+        +endeudamiento : Decimal
+    }
+
+    class ConsultorListasRestrictivas {
+        <<interface>>
+        +consultar(documento) ResultadoListas
+    }
+
+    class ConsultorCentralRiesgo {
+        <<interface>>
+        +consultar(documento) ReporteCentral
+    }
+
+    class BitacoraAuditoria {
+        <<interface>>
+        +registrar(evento)
+        +listar() tuple
+    }
+
+    class Notificador {
+        <<interface>>
+        +notificar_decision(celular, decision, motivo)
+    }
+
+    class RepositorioSolicitudes {
+        <<interface>>
+        +guardar(solicitud)
+        +buscar(numero) Solicitud
+    }
+
+    class Reloj {
+        <<interface>>
+        +ahora() datetime
+    }
+
+    class Configuracion {
+        +puntaje_minimo : int
+        +timeout_central_seg : int
+    }
+
+    ControladorEvaluarSolicitud --> ServicioEvaluacionSolicitud
+    ServicioEvaluacionSolicitud --> RepositorioSolicitudes
+    ServicioEvaluacionSolicitud --> ConsultorListasRestrictivas
+    ServicioEvaluacionSolicitud --> ConsultorCentralRiesgo
+    ServicioEvaluacionSolicitud --> EvaluadorRiesgo
+    ServicioEvaluacionSolicitud --> BitacoraAuditoria
+    ServicioEvaluacionSolicitud --> Notificador
+    ServicioEvaluacionSolicitud --> Reloj
+    ServicioEvaluacionSolicitud --> Solicitud
+    Solicitud --> Evaluacion : crea
+    EvaluadorRiesgo --> MotorScoring
+    EvaluadorRiesgo --> Configuracion
+    EvaluadorRiesgo ..> ResultadoDecision
+    EvaluadorRiesgo ..> ResultadoListas
+    EvaluadorRiesgo ..> ReporteCentral

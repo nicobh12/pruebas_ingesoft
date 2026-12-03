@@ -1,0 +1,22 @@
+sequenceDiagram
+    autonumber
+    actor C as Cliente
+    participant APP as :AppMicrocreditos
+    participant SMS as :ServicioSMS
+    participant KYC as :ProveedorKYC
+
+    C->>APP: solicitarCodigo(celular, correo)
+    APP->>SMS: enviarCodigo(celular)
+    SMS-->>C: codigo de 6 digitos
+    C->>APP: verificarCodigo(codigo)
+    alt codigo valido
+        APP-->>C: codigoValidado
+        C->>APP: capturarDocumento(frente, reverso, selfie)
+        C->>APP: registrarCliente(datos, imagenes)
+        Note over APP: comprime a 300 KB y cifra (RNF08, RNF02)
+        APP->>KYC: validarIdentidad(documento, imagenes)
+        KYC-->>APP: identidadValida
+        APP-->>C: clienteValidado
+    else codigo invalido o expirado
+        APP-->>C: solicitarNuevoCodigo
+    end

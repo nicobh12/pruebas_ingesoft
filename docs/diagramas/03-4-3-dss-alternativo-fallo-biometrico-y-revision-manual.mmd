@@ -1,0 +1,24 @@
+sequenceDiagram
+    autonumber
+    actor C as Cliente
+    participant APP as :AppMicrocreditos
+    participant KYC as :ProveedorKYC
+
+    Note over C,APP: OTP ya validado. Aplica la extension 7a del CU01
+    Note over C,APP: Intento 1 de validacion biometrica
+    C->>APP: registrarCliente(datos, imagenes)
+    APP->>KYC: validarIdentidad(documento, imagenes)
+    KYC-->>APP: identidadNoValida
+    APP-->>C: reintentoHabilitado(quedan 2)
+
+    Note over C,APP: Intento 2
+    C->>APP: registrarCliente(datos, imagenes)
+    APP->>KYC: validarIdentidad(documento, imagenes)
+    KYC-->>APP: identidadNoValida
+    APP-->>C: reintentoHabilitado(queda 1)
+
+    Note over C,APP: Intento 3
+    C->>APP: registrarCliente(datos, imagenes)
+    APP->>KYC: validarIdentidad(documento, imagenes)
+    KYC-->>APP: identidadNoValida
+    APP-->>C: casoEnRevisionManual

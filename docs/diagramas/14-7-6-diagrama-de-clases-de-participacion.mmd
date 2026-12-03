@@ -1,0 +1,117 @@
+classDiagram
+    direction LR
+
+    class ControladorPagarCuota {
+        +identificar_cliente(cedula) ClienteCuotasDTO
+        +registrar_pago(cedula, credito, cuotas, monto, canal) Pago
+        +confirmar_conciliacion(pago, monto, exito) Pago
+        +revertir_pago(pago, codigo, autorizado) Pago
+        +escalar_conciliacion(pago) bool
+    }
+
+    class ServicioPagoCuota {
+        +consultar_cliente(cedula) ClienteCuotasDTO
+        +registrar_pago(cedula, credito, cuotas, monto, canal) Pago
+    }
+
+    class ServicioConciliacionPagos {
+        +confirmar(pago, monto, exito) Pago
+        +revertir(pago, codigo, autorizado) Pago
+        +escalar_si_tardio(pago) bool
+    }
+
+    class ServicioRecordatorios {
+        +recordatorios_pendientes(credito, ahora) list
+    }
+
+    class Cliente {
+        +numero_documento : str
+    }
+
+    class Credito {
+        +saldo_pendiente : Decimal
+        +porcentaje_pagado() Decimal
+        +esta_activo() bool
+        +cuotas_pendientes() list~Cuota~
+    }
+
+    class Cuota {
+        +numero : int
+        +valor : Decimal
+        +estado : EstadoCuota
+        +valor_pendiente() Decimal
+        +dias_atraso(fecha) int
+        +marcar_en_verificacion()
+        +marcar_pagada()
+        +revertir_a_atrasada()
+    }
+
+    class Pago {
+        +id_transaccion : str
+        +monto_pagado : Decimal
+        +estado : EstadoConciliacion
+        +distribucion_pendiente : bool
+        +total_cuotas() Decimal
+        +confirmar()
+        +rechazar(motivo)
+        +revertir_cuotas()
+    }
+
+    class GeneradorComprobante {
+        <<interface>>
+        +generar(pago, cliente) Comprobante
+    }
+
+    class Notificador {
+        <<interface>>
+        +enviar_comprobante(celular, comprobante)
+        +notificar_confirmacion(celular, pago)
+    }
+
+    class RepositorioPagos {
+        <<interface>>
+        +guardar(pago)
+        +buscar(id_transaccion) Pago
+        +en_conciliacion_por_credito(credito) list~Pago~
+    }
+
+    class RepositorioCreditos {
+        <<interface>>
+        +por_documento(documento) list~Credito~
+        +guardar(credito)
+    }
+
+    class RepositorioClientes {
+        <<interface>>
+        +buscar_por_documento(documento) Cliente
+    }
+
+    class Reloj {
+        <<interface>>
+        +ahora() datetime
+    }
+
+    class PublicadorEventos {
+        <<interface>>
+        +publicar(evento)
+    }
+
+    ControladorPagarCuota --> ServicioPagoCuota
+    ControladorPagarCuota --> ServicioConciliacionPagos
+    ServicioPagoCuota --> RepositorioClientes
+    ServicioPagoCuota --> RepositorioCreditos
+    ServicioPagoCuota --> RepositorioPagos
+    ServicioPagoCuota --> GeneradorComprobante
+    ServicioPagoCuota --> Notificador
+    ServicioPagoCuota --> Reloj
+    ServicioPagoCuota --> PublicadorEventos
+    ServicioPagoCuota --> Pago : crea
+    Pago --> Cuota : aplica
+    Credito --> Cuota : compone
+    ServicioConciliacionPagos --> RepositorioPagos
+    ServicioConciliacionPagos --> Notificador
+    ServicioConciliacionPagos --> Reloj
+    ServicioConciliacionPagos --> PublicadorEventos
+    ServicioRecordatorios --> RepositorioPagos
+    ServicioRecordatorios --> Notificador
+    ServicioRecordatorios --> Reloj

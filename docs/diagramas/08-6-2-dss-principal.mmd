@@ -1,0 +1,21 @@
+sequenceDiagram
+    autonumber
+    participant APP as :AppMicrocreditos
+    participant LIS as :ListasRestrictivas
+    participant CEN as :CentralRiesgo
+    participant SMS as :ServicioSMS
+
+    Note over APP: La solicitud llega en estado Enviada
+    APP->>LIS: consultar(documento)
+    LIS-->>APP: sinCoincidencias
+    APP->>CEN: consultarHistorial(documento)
+    alt respuesta en 10 s o menos
+        CEN-->>APP: reporteCrediticio
+        APP->>APP: ejecutarScoringYDecidir()
+        APP->>SMS: notificarDecision(aprobada o rechazada)
+        SMS-->>APP: notificacionEntregada
+        Note over APP: solicitud en estado Aprobada o Rechazada
+    else sin respuesta en 10 s
+        APP->>APP: marcarEnRevisionManualYAsignarAnalista()
+        Note over APP: solicitud en estado En revision manual
+    end

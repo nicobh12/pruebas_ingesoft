@@ -1,0 +1,82 @@
+classDiagram
+    direction LR
+
+    class ControladorRegistrarCliente {
+        +solicitar_codigo(celular, correo, autorizacion)
+        +verificar_codigo(celular, codigo) bool
+        +registrar(datos, imagenes, codigo) Cliente
+    }
+
+    class ServicioRegistroCliente {
+        +solicitar_codigo(celular, correo, autorizacion)
+        +verificar_codigo(celular, codigo) bool
+        +registrar(datos, imagenes, codigo) Cliente
+    }
+
+    class Cliente {
+        +numero_documento : str
+        +estado : EstadoCliente
+        +intentos_kyc : int
+        +registrar_intento_kyc(exitoso)
+        +esta_validado() bool
+    }
+
+    class DatosRegistroCliente {
+        +numero_documento : str
+        +nombre_completo : str
+        +celular : str
+        +correo : str
+        +ingreso_mensual : Decimal
+        +zona : str
+        +autorizacion_datos : bool
+        +version_politica : str
+    }
+
+    class ImagenesKYC {
+        +frente : bytes
+        +reverso : bytes
+        +selfie : bytes
+    }
+
+    class ProveedorKYC {
+        <<interface>>
+        +validar(documento, imagenes) ResultadoKYC
+    }
+
+    class ServicioOTP {
+        <<interface>>
+        +enviar(celular)
+        +validar(celular, codigo) bool
+    }
+
+    class CompresorImagenes {
+        <<interface>>
+        +comprimir(imagen) bytes
+    }
+
+    class RepositorioClientes {
+        <<interface>>
+        +guardar(cliente)
+        +buscar_por_documento(documento) Cliente
+    }
+
+    class BitacoraAuditoria {
+        <<interface>>
+        +registrar(evento)
+    }
+
+    class Reloj {
+        <<interface>>
+        +ahora() datetime
+    }
+
+    ControladorRegistrarCliente --> ServicioRegistroCliente
+    ServicioRegistroCliente --> Cliente : crea
+    ServicioRegistroCliente --> ProveedorKYC
+    ServicioRegistroCliente --> ServicioOTP
+    ServicioRegistroCliente --> CompresorImagenes
+    ServicioRegistroCliente --> RepositorioClientes
+    ServicioRegistroCliente --> BitacoraAuditoria
+    ServicioRegistroCliente --> Reloj
+    ServicioRegistroCliente ..> DatosRegistroCliente
+    ServicioRegistroCliente ..> ImagenesKYC

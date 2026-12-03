@@ -1,0 +1,19 @@
+sequenceDiagram
+    autonumber
+    participant APP as :AppMicrocreditos
+    participant TES as :Tesoreria
+    participant SMS as :ServicioSMS
+
+    Note over APP: Pago en estado En verificacion
+    opt no se concilia en un dia habil
+        APP->>APP: escalarCasoAlAnalista (RF26)
+        APP->>SMS: notificarPagoEnRevision()
+    end
+    TES->>APP: conciliarPago(pagoId, fondosConfirmados=false)
+    APP-->>TES: pagoRechazado(motivo)
+    APP->>SMS: notificarCliente(pagoRechazado)
+    alt inconsistencia no subsanada
+        TES->>APP: revertirPago(pagoId, codigoSoporte)
+        APP->>APP: cuota pasa de Pago Rechazado a Atrasada (RF25)
+        APP->>SMS: notificarRepago(codigoSoporte)
+    end

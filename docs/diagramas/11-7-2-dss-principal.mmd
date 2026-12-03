@@ -1,0 +1,24 @@
+sequenceDiagram
+    autonumber
+    actor CAJ as Cajera
+    participant APP as :AppMicrocreditos
+    participant SMS as :ServicioSMS
+    participant TES as :Tesoreria
+
+    CAJ->>APP: identificarCliente(cedula)
+    APP-->>CAJ: cuotaPendienteYFechaLimite()
+    CAJ->>APP: ingresarValorRecibido(monto)
+    alt monto suficiente
+        APP-->>CAJ: resultadoVerificacion(ok)
+        CAJ->>APP: registrarPago()
+        APP-->>CAJ: pagoEnVerificacion(confirmacionProvisional)
+        APP->>SMS: enviarComprobantePago(comprobante, celular)
+        SMS-->>CAJ: comprobanteDigitalEntregado
+        Note over APP: Se suspenden recordatorios de mora (RF17)
+        TES->>APP: conciliarPago(pagoId, fondosConfirmados=true)
+        APP-->>TES: pagoConfirmado(saldoActualizado)
+        APP->>SMS: notificarConfirmacionDefinitiva()
+    else monto insuficiente
+        APP-->>CAJ: mostrarFaltante(faltante)
+        CAJ->>APP: cancelarPago()
+    end
