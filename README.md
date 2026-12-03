@@ -9,7 +9,7 @@
 | 2. Diseño de pruebas y `tests/` congelados | Completada y aprobada | [`docs/02_diseno_pruebas.md`](docs/02_diseno_pruebas.md), `tests/` y `tests/FROZEN.sha256`. |
 | 3. Construcción con el agente | Completada; 125/125 en verde | `src/` completo y [`docs/03_reporte_fase3.md`](docs/03_reporte_fase3.md). |
 | 4. Validación | Completada; 125/125 y rendimiento medido | [`docs/04_validacion.md`](docs/04_validacion.md). |
-| 5. Informe final | Pendiente | `TRABAJO_FINAL.md` con las 11 secciones. |
+| 5. Informe final | Completada; pendiente aprobación de entrega | [`TRABAJO_FINAL.md`](TRABAJO_FINAL.md) con las 11 secciones y [`docs/05_bitacora_agente.md`](docs/05_bitacora_agente.md). |
 
 ## Contenido de la Fase 1
 
@@ -30,8 +30,8 @@
 - `tests/FROZEN.sha256` con 27 archivos congelados.
 - Commit de congelamiento: `03c4fd4` (solo `tests/`).
 
-La suite está deliberadamente en rojo: `src/` todavía no existe. Ese es el estado
-esperado de la Fase 2. La Fase 3 construye el código sin modificar `tests/`.
+En la Fase 2 la suite estaba deliberadamente en rojo: `src/` todavía no existía.
+Ese fue el estado esperado. La Fase 3 construyó el código sin modificar `tests/`.
 
 ## Contenido de la Fase 3
 
@@ -57,6 +57,18 @@ esperado de la Fase 2. La Fase 3 construye el código sin modificar `tests/`.
 - Cobertura RF 26/26 y RNF 11/11 con salvedades externas para RNF02, RNF04,
   RNF06 y RNF09.
 - Detalle en [`docs/04_validacion.md`](docs/04_validacion.md).
+
+## Contenido de la Fase 5
+
+- [`TRABAJO_FINAL.md`](TRABAJO_FINAL.md) con las 11 secciones: portada,
+  introducción, CU justificados, GRASP, implementación, estrategia, diseño de
+  pruebas por CU, matriz de trazabilidad, resultados, conclusiones y anexos.
+- 5 bloques Mermaid nuevos validados con `@mermaid-js/mermaid-cli`; los 14 del
+  diseño original ya estaban renderizados.
+- Resultados finales: 125/125, `Congelamiento intacto.`, V(G) y percentiles.
+- Balance del agente, correcciones y recomendaciones en
+  [`docs/05_bitacora_agente.md`](docs/05_bitacora_agente.md).
+- Portada con `[COMPLETAR: nombres y códigos]` hasta que el grupo los confirme.
 
 Comandos:
 
