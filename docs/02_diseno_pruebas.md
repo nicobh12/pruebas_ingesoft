@@ -194,6 +194,11 @@ cambian la responsabilidad de Creator.
 4. `tools/verificar_congelamiento.py` recalcula y compara los hashes.
 5. El commit de congelamiento y el manifiesto se citan en el informe final.
 
+**Estado real al cierre de Fase 2:** commit `03c4fd4`, 27 archivos en el
+manifiesto, `python tools/verificar_congelamiento.py` → `Congelamiento intacto.`
+y `python -m pytest -q` → error de colección `ModuleNotFoundError: No module
+named 'src'`, porque `src/` aún no existe. Es el rojo esperado.
+
 Comandos previstos:
 
 ```powershell
