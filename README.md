@@ -6,9 +6,9 @@
 |---|---|---|
 | 0. Selección de casos de uso | Completada y aprobada | CU01 Registrar cliente, CU02 Solicitar crédito, CU03 Evaluar solicitud, CU04 Pagar cuota. |
 | 1. Especificación y diseño GRASP | Completada y aprobada | [`docs/01_diseno_grasp.md`](docs/01_diseno_grasp.md) |
-| 2. Diseño de pruebas y `tests/` congelados | Completada, pendiente de aprobación | [`docs/02_diseno_pruebas.md`](docs/02_diseno_pruebas.md), `tests/` y `tests/FROZEN.sha256`. |
-| 3. Construcción con el agente | Pendiente | `src/domain`, `src/application`, `src/infrastructure`. |
-| 4. Validación | Pendiente | Reporte de ejecución de pytest. |
+| 2. Diseño de pruebas y `tests/` congelados | Completada y aprobada | [`docs/02_diseno_pruebas.md`](docs/02_diseno_pruebas.md), `tests/` y `tests/FROZEN.sha256`. |
+| 3. Construcción con el agente | Completada; 123/125 en verde y 2 casos `[VALIDAR]` | `src/` completo y [`docs/03_reporte_fase3.md`](docs/03_reporte_fase3.md). |
+| 4. Validación | Pendiente de aprobación | Reporte de ejecución de pytest y decisión sobre el hallazgo `[VALIDAR]`. |
 | 5. Informe final | Pendiente | `TRABAJO_FINAL.md` con las 11 secciones. |
 
 ## Contenido de la Fase 1
@@ -32,6 +32,18 @@
 
 La suite está deliberadamente en rojo: `src/` todavía no existe. Ese es el estado
 esperado de la Fase 2. La Fase 3 construye el código sin modificar `tests/`.
+
+## Contenido de la Fase 3
+
+- `src/domain/`, `src/application/` y `src/infrastructure/` implementados con
+  biblioteca estándar y puertos/adaptadores en memoria.
+- `python -m pytest -q`: 125 casos recolectados, 123 en verde y 2 en rojo.
+- Los dos fallos son de aceptación (`CP-CU04-044` y `CP-CU04-045`) y se deben a
+  que las pruebas registran dos veces el mismo documento; `CP-CU01-013` exige
+  `DocumentoDuplicado` para ese mismo escenario. La contradicción está
+  documentada como `[VALIDAR]` en
+  [`docs/03_reporte_fase3.md`](docs/03_reporte_fase3.md), sin tocar `tests/`.
+- `python tools/verificar_congelamiento.py` → `Congelamiento intacto.`
 
 Comandos:
 
