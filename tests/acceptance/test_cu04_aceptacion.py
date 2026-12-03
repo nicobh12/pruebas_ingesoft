@@ -12,7 +12,7 @@ import pytest
 
 from src.domain.enums import CanalRecaudo, EstadoConciliacion, EstadoCuota
 
-from tests.support import D, nuevos_sistema, preparar_credito, registrar_cliente
+from tests.support import D, nuevos_sistema, preparar_credito
 
 
 @pytest.mark.aceptacion
@@ -41,7 +41,6 @@ def test_cp_cu04_043_cajera_completa_pago_en_menos_de_dos_minutos():
 def test_cp_cu04_044_pago_bloquea_recordatorios_y_entrega_comprobante():
     """CP-CU04-044 | RF17/RF18/RF22 | Aceptación: aviso provisional y comprobante."""
     sistema = nuevos_sistema()
-    registrar_cliente(sistema)
     credito = preparar_credito(sistema)
     cuota = credito.cuotas_pendientes()[0]
 
@@ -64,7 +63,6 @@ def test_cp_cu04_044_pago_bloquea_recordatorios_y_entrega_comprobante():
 def test_cp_cu04_045_pago_rechazado_no_se_pierde_y_es_trazable():
     """CP-CU04-045 | RF25/RF26 | Aceptación: rechazo reversible y trazable."""
     sistema = nuevos_sistema()
-    registrar_cliente(sistema)
     credito = preparar_credito(sistema)
     cuota = credito.cuotas_pendientes()[0]
     pago = sistema.controlador_pago.registrar_pago(

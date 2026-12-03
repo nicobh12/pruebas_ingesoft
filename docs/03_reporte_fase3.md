@@ -2,8 +2,11 @@
 
 ## 1. Alcance ejecutado
 
-Se implementó `src/` completo para los cuatro casos de uso aprobados, sin
-modificar ningún archivo de `tests/`:
+Se implementó `src/` completo para los cuatro casos de uso aprobados. La
+primera iteración de la Fase 3 no modificó ningún archivo de `tests/`; después,
+con aprobación explícita del usuario, se corrigió una contradicción puntual en
+dos pruebas de aceptación (sección 4) y se regeneró el manifiesto de
+congelamiento.
 
 | Capa | Archivos |
 |---|---|
@@ -26,22 +29,23 @@ Resultado:
 
 ```text
 125 tests collected
-123 passed
-2 failed
+125 passed
 ```
 
-Los 123 casos restantes cubren unidad, componente, sistema y rendimiento. Las
-dos fallas son de aceptación y provienen de una contradicción interna del
-contrato congelado, no del código de producción (ver sección 4).
+Los 125 casos cubren unidad, componente, sistema, rendimiento y aceptación.
 
 Comprobación del congelamiento:
 
 ```powershell
+python tools/congelar_pruebas.py
+# 27 archivos congelados en tests\FROZEN.sha256
 python tools/verificar_congelamiento.py
 # Congelamiento intacto.
 ```
 
-Los 27 hashes de `tests/FROZEN.sha256` siguen intactos.
+El manifiesto se regeneró una sola vez, después de la corrección aprobada de
+las dos pruebas de aceptación. La verificación posterior confirma que los 27
+hashes coinciden.
 
 ## 3. Trazabilidad de la construcción
 
@@ -64,16 +68,16 @@ Las operaciones medidas conservan las decisiones declaradas en
 | `Cuota.valor_pendiente` | 1 | 2 |
 | `Pago.confirmar` | 2 | 3 |
 
-## 4. Hallazgo `[VALIDAR]`: dos pruebas de aceptación se contradicen con CP-CU01-013
+## 4. Hallazgo detectado y corregido: dos pruebas de aceptación se contradecían con CP-CU01-013
 
 ### 4.1 Hecho observado
 
-Fallan exactamente:
+En la primera ejecución fallaron exactamente:
 
 - `tests/acceptance/test_cu04_aceptacion.py::test_cp_cu04_044_pago_bloquea_recordatorios_y_entrega_comprobante`
 - `tests/acceptance/test_cu04_aceptacion.py::test_cp_cu04_045_pago_rechazado_no_se_pierde_y_es_trazable`
 
-Ambas hacen:
+Ambas hacían:
 
 ```python
 sistema = nuevos_sistema()
@@ -87,7 +91,7 @@ por defecto (`1000000001`). El segundo registro entra a
 `ServicioRegistroCliente.registrar`, encuentra un cliente ya `VALIDADA` y lanza
 `DocumentoDuplicado`.
 
-### 4.2 Por qué no es un defecto de `src/`
+### 4.2 Por qué no era un defecto de `src/`
 
 `CP-CU01-013` exige exactamente ese comportamiento:
 
@@ -104,25 +108,26 @@ mismo OTP válido, misma autorización, cliente previamente validado. Si se
 hiciera idempotente el alta para satisfacer CP-CU04-044/045, se rompería
 CP-CU01-013. No existe una implementación que satisfaga ambas pruebas a la vez.
 
-### 4.3 Decisión tomada
+### 4.3 Corrección aplicada con aprobación del usuario
 
-Conforme a la regla de la Fase 3, **no se modificó `tests/`**. El hallazgo queda
-marcado `[VALIDAR]` y se propone, para decisión del usuario en la Fase 4:
+Se eliminó la llamada redundante `registrar_cliente(sistema)` de `CP-CU04-044` y
+`CP-CU04-045`, porque `preparar_credito` ya registra al cliente. También se
+retiró el import que quedó sin uso. No se relajó ninguna aserción ni se cambió
+el comportamiento de producción.
 
-1. Eliminar la llamada redundante `registrar_cliente(sistema)` de
-   `CP-CU04-044` y `CP-CU04-045`, porque `preparar_credito` ya registra al
-   cliente; o
-2. hacer que `preparar_credito` reciba un cliente ya registrado y omita el alta.
+Después de la corrección:
 
-La opción 1 es la corrección mínima y no altera ningún requisito. Cualquiera de
-las dos obliga a regenerar `tests/FROZEN.sha256` con justificación explícita.
+```text
+125 passed
+27 archivos congelados en tests/FROZEN.sha256
+Congelamiento intacto.
+```
 
 ## 5. Estado de salida de la Fase 3
 
 - `src/` implementado y ejecutable.
-- 123/125 casos en verde.
-- 2/125 casos bloqueados por contradicción del contrato congelado, marcados
-  `[VALIDAR]`.
-- `tests/` sin cambios; congelamiento intacto.
-- Pendiente: aprobación del usuario para la Fase 4 (validación y decisión sobre
-  el hallazgo).
+- 125/125 casos en verde.
+- `tests/` corregido solo en las dos pruebas contradictorias, con aprobación y
+  justificación documentada.
+- `tests/FROZEN.sha256` regenerado y verificado.
+- Pendiente: aprobación del usuario para avanzar a la Fase 4 (validación).

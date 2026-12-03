@@ -7,8 +7,8 @@
 | 0. Selección de casos de uso | Completada y aprobada | CU01 Registrar cliente, CU02 Solicitar crédito, CU03 Evaluar solicitud, CU04 Pagar cuota. |
 | 1. Especificación y diseño GRASP | Completada y aprobada | [`docs/01_diseno_grasp.md`](docs/01_diseno_grasp.md) |
 | 2. Diseño de pruebas y `tests/` congelados | Completada y aprobada | [`docs/02_diseno_pruebas.md`](docs/02_diseno_pruebas.md), `tests/` y `tests/FROZEN.sha256`. |
-| 3. Construcción con el agente | Completada; 123/125 en verde y 2 casos `[VALIDAR]` | `src/` completo y [`docs/03_reporte_fase3.md`](docs/03_reporte_fase3.md). |
-| 4. Validación | Pendiente de aprobación | Reporte de ejecución de pytest y decisión sobre el hallazgo `[VALIDAR]`. |
+| 3. Construcción con el agente | Completada; 125/125 en verde | `src/` completo y [`docs/03_reporte_fase3.md`](docs/03_reporte_fase3.md). |
+| 4. Validación | Pendiente de aprobación | Reporte de ejecución de pytest. |
 | 5. Informe final | Pendiente | `TRABAJO_FINAL.md` con las 11 secciones. |
 
 ## Contenido de la Fase 1
@@ -37,13 +37,13 @@ esperado de la Fase 2. La Fase 3 construye el código sin modificar `tests/`.
 
 - `src/domain/`, `src/application/` y `src/infrastructure/` implementados con
   biblioteca estándar y puertos/adaptadores en memoria.
-- `python -m pytest -q`: 125 casos recolectados, 123 en verde y 2 en rojo.
-- Los dos fallos son de aceptación (`CP-CU04-044` y `CP-CU04-045`) y se deben a
-  que las pruebas registran dos veces el mismo documento; `CP-CU01-013` exige
-  `DocumentoDuplicado` para ese mismo escenario. La contradicción está
-  documentada como `[VALIDAR]` en
-  [`docs/03_reporte_fase3.md`](docs/03_reporte_fase3.md), sin tocar `tests/`.
-- `python tools/verificar_congelamiento.py` → `Congelamiento intacto.`
+- `python -m pytest -q`: 125 casos recolectados y 125 en verde.
+- Se corrigieron dos pruebas de aceptación (`CP-CU04-044` y `CP-CU04-045`) que
+  registraban dos veces el mismo documento y contradecían `CP-CU01-013`. La
+  corrección se hizo con aprobación explícita y se documenta en
+  [`docs/03_reporte_fase3.md`](docs/03_reporte_fase3.md).
+- `tests/FROZEN.sha256` regenerado (27 archivos) y verificado:
+  `Congelamiento intacto.`
 
 Comandos:
 
