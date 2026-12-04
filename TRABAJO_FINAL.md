@@ -396,7 +396,9 @@ def confirmar(self) -> None:
         cuota.marcar_pagada()
 ```
 
-Los fragmentos anteriores son extractos; el código completo está en `src/`. No se agregaron guardas adicionales a estas operaciones porque cambiarían los caminos básicos y la V(G) declarada.
+Los fragmentos anteriores son extractos; el código completo está en `src/`.
+El análisis actualizado incluye las decisiones observadas en el código vigente,
+incluida la condición de continuación del `for` de `Pago.confirmar`.
 
 ### 5.4 Servicios y controladores
 
@@ -759,15 +761,35 @@ detalle de criterios, limitaciones y resultados se registra en
 
 ### 9.3 Complejidad ciclomática
 
-| Operación | Nodos | Aristas | V(G) | Regiones | Predicados+1 | Caminos básicos |
-|---|---:|---:|---:|---:|---:|---|
-| `Cliente.registrar_intento_kyc` | 8 | 9 | 3 | 3 | 3 | fallo no terminal; tercer fallo; éxito |
-| `Solicitud.respeta_limite` | 7 | 8 | 3 | 3 | 3 | rechazo por ingreso; rechazo por tope; aceptación |
-| `EvaluadorRiesgo.decidir` | 10 | 12 | 4 | 4 | 4 | listas; central no disponible; puntaje bajo; aprobación |
-| `Cuota.valor_pendiente` | 5 | 5 | 2 | 2 | 2 | pendiente; pagada |
-| `Pago.confirmar` | 8 | 9 | 3 | 3 | 3 | confirma; estado inválido; monto insuficiente |
+Convención retrospectiva: grafo intraprocedimental, una entrada y una salida,
+`P=1`; cada condición `if`/`elif` y la condición del `for` se cuenta como
+decisión. Las llamadas a otros métodos son acciones; no se expanden. Los
+diagramas editables, los renderizados y la relación de caminos con pruebas
+están en [`docs/02_diseno_pruebas.md`](docs/02_diseno_pruebas.md) y
+[`docs/diagramas/`](docs/diagramas/).
 
-Los tres métodos de cálculo coinciden. El recorrido simple de cuotas en `Pago.confirmar` se modela como nodo de acción compuesta, convención fijada en la Fase 2.
+| Operación | Nodos | Aristas | P | E−N+2P | Decisiones | Decisiones+1 | Caminos independientes |
+|---|---:|---:|---:|---:|---:|---:|---|
+| `Cliente.registrar_intento_kyc` | 8 | 9 | 1 | 3 | 2 | 3 | éxito; fallo no terminal; tercer fallo |
+| `Solicitud.respeta_limite` | 7 | 8 | 1 | 3 | 2 | 3 | rechazo por ingreso; rechazo por tope; aceptación |
+| `EvaluadorRiesgo.decidir` | 10 | 12 | 1 | 4 | 3 | 4 | listas; central no disponible; puntaje bajo; aprobación |
+| `Cuota.valor_pendiente` | 5 | 5 | 1 | 2 | 1 | 2 | cuota pagada; cuota pendiente |
+| `Pago.confirmar` | 9 | 11 | 1 | 4 | 3 | 4 | estado inválido; fondos insuficientes; cero iteraciones; una o más iteraciones |
+
+Para CU01 la numeración documental se normaliza como P1 éxito
+(CP-CU01-005), P2 fallo no terminal (CP-CU01-002/003) y P3 tercer fallo
+(CP-CU01-004). Los dos primeros docstrings llaman a casos del mismo ramal
+“camino 1” y “camino 2”; sus pruebas históricas no se editaron.
+
+En CU04, CP-CU04-014 y 015 cubren los dos caminos de error; CP-CU04-013 cubre
+la confirmación con una cuota. CP-POST-029 confirma dos cuotas en el flujo
+integrado y verifica saldo y conciliación. La repetición de la arista del
+ciclo no se cuenta como un camino independiente adicional. La ruta estructural
+de cero iteraciones no corresponde a un objeto válido construido normalmente:
+`Pago.__post_init__` exige al menos una cuota. Como `cuotas` es mutable, puede
+vaciarse después, pero ese estado viola la invariante y no se fuerza en una
+prueba. No se añadieron pruebas porque los caminos factibles ya tienen
+cobertura.
 
 | Operación | Caminos básicos y CP representativos |
 |---|---|

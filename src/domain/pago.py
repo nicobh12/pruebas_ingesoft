@@ -50,11 +50,7 @@ class Pago:
         return self.estado == EstadoConciliacion.EN_CONCILIACION
 
     def confirmar(self) -> None:
-        """Confirma el pago. V(G) = 3: estado y monto suficiente.
-
-        Las dos guardas son las declaradas en el diseño; no se agregan
-        validaciones extra para que el grafo de flujo coincida con V(G)=3.
-        """
+        """Confirma el pago. V(G) = 4 al contar las dos guardas y el ciclo."""
         if self.estado != EstadoConciliacion.EN_CONCILIACION:
             raise PagoNoEnConciliacion("El pago no está en conciliación")
         if self.monto_pagado < self.total_cuotas():

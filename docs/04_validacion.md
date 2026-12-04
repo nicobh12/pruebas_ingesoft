@@ -105,24 +105,42 @@ P95 con rango más próximo, conteo visible de fallo y rechazo explícito de un
 lote sin muestras. Son pruebas post-construcción del arnés, no validación
 externa de los RNF.
 
-## 4. Recalculo de complejidad ciclomática
+## 4. Recalculo de complejidad ciclomática — corrección 12
 
-Convención: se cuentan las decisiones de negocio declaradas en la Fase 2. Los
-recorridos simples de colecciones se modelan como un nodo de acción compuesta,
-sin ramas internas; esta convención se fijó antes de construir y aplica a
-`Pago.confirmar`.
+Este análisis retrospectivo usa el código vigente y grafos intraprocedimentales.
+Cada `if`/`elif` y la condición del ciclo `for` se cuenta como decisión; las
+llamadas a otros métodos son acciones y no se expanden. En particular, el ciclo
+de `Pago.confirmar` sí se incluye. Los cinco grafos tienen una entrada, una
+salida y `P=1`; en cada fila coinciden `E−N+2P` y decisiones+1.
 
-| Operación | Nodos | Aristas | V(G) = E−N+2 | Regiones | Predicados+1 | Caminos básicos |
-|---|---:|---:|---:|---:|---:|---|
-| `Cliente.registrar_intento_kyc` | 8 | 9 | 3 | 3 | 3 | fallo no terminal; tercer fallo; éxito |
-| `Solicitud.respeta_limite` | 7 | 8 | 3 | 3 | 3 | rechazo por ingreso; rechazo por tope; aceptación |
-| `EvaluadorRiesgo.decidir` | 10 | 12 | 4 | 4 | 4 | listas; central no disponible; puntaje bajo; aprobación |
-| `Cuota.valor_pendiente` | 5 | 5 | 2 | 2 | 2 | pendiente; pagada |
-| `Pago.confirmar` | 8 | 9 | 3 | 3 | 3 | confirma; estado inválido; monto insuficiente |
+| Operación | Nodos | Aristas | Componentes P | E−N+2P | Decisiones | Decisiones+1 | Caminos básicos |
+|---|---:|---:|---:|---:|---:|---:|---|
+| `Cliente.registrar_intento_kyc` | 8 | 9 | 1 | 3 | 2 | 3 | Éxito; fallo no terminal; tercer fallo |
+| `Solicitud.respeta_limite` | 7 | 8 | 1 | 3 | 2 | 3 | Rechazo por ingreso; rechazo por tope; aceptación |
+| `EvaluadorRiesgo.decidir` | 10 | 12 | 1 | 4 | 3 | 4 | Listas; central no disponible; puntaje bajo; aprobación |
+| `Cuota.valor_pendiente` | 5 | 5 | 1 | 2 | 1 | 2 | Cuota pagada; cuota pendiente |
+| `Pago.confirmar` | 9 | 11 | 1 | 4 | 3 | 4 | Estado inválido; fondos insuficientes; cero iteraciones; una o más iteraciones |
 
-Los tres métodos coinciden por aristas−nodos+2, regiones y predicados+1. El
-código mantiene exactamente las guardas previstas; no se añadieron validaciones
-que cambien los caminos.
+Los grafos editables y renderizados, junto con el conjunto base y las pruebas
+que recorren cada camino, están en
+[`docs/02_diseno_pruebas.md`](02_diseno_pruebas.md#5-analisis-de-caminos-y-vg)
+y [`docs/diagramas/`](diagramas/).
+
+En CU01 la numeración documental queda normalizada como P1 éxito
+(CP-CU01-005), P2 fallo no terminal (CP-CU01-002/003) y P3 tercer fallo
+(CP-CU01-004). Las etiquetas de camino 1 y 2 en los docstrings históricos
+CP-CU01-002/003 son descripciones anteriores, no representan rutas
+independientes diferentes; las pruebas no se modificaron.
+
+En `Pago.confirmar`, CP-CU04-014 cubre el estado inválido, CP-CU04-015 los
+fondos insuficientes y CP-CU04-013 la confirmación con una cuota. CP-POST-029
+comprueba a nivel de sistema la confirmación integrada de dos cuotas. Las dos
+iteraciones de este último recorren la misma arista de ciclo y no incrementan
+el conjunto de caminos independientes. La ruta estructural de cero iteraciones
+no es válida para un `Pago` construido normalmente porque `__post_init__`
+exige al menos una cuota; la lista es mutable, pero no se altera una instancia
+para probar un estado inválido. Los caminos factibles tienen cobertura y no se
+añadieron pruebas duplicadas.
 
 ## 5. Cobertura de requerimientos
 

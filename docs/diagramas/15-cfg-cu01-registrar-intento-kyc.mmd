@@ -1,0 +1,10 @@
+flowchart TD
+    I([Inicio]) --> A[Incrementar intentos]
+    A --> B{exitoso?}
+    B -- Si --> C[Estado VALIDADA]
+    B -- No --> D{intentos >= 3?}
+    D -- Si --> E[Estado EN_REVISION_MANUAL]
+    D -- No --> F[Estado PENDIENTE]
+    C --> Z([Fin])
+    E --> Z
+    F --> Z

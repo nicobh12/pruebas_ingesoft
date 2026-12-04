@@ -1620,3 +1620,21 @@ La Fase 2 dibujará el grafo de flujo real, calculará V(G) por regiones, por ar
 
 Este documento no afirma que el sistema esté construido ni que las pruebas hayan pasado. Su función es fijar el contrato de diseño que la Fase 2 convertirá en pruebas ejecutables y la Fase 3 en código. Cualquier cambio posterior en una clase, un mensaje del DSS o una regla de negocio debe actualizar este documento y explicar su impacto en la matriz de trazabilidad.
 
+## Apéndice retrospectivo — complejidad verificada después de construir
+
+Este apéndice no cambia la intención ni los supuestos originales de la Fase 1.
+La Fase 1 documentó complejidad **prevista**; el análisis post-construcción de
+la corrección 12 se calculó desde el código vigente y cuenta las condiciones
+`if`/`elif` y el ciclo `for` como decisiones. El resultado de
+`Pago.confirmar` es V(G)=4, no el valor previsto 3: el ciclo de marcado de
+cuotas agrega una decisión de iteración. El resumen de las cinco operaciones,
+los grafos, las rutas factibles y la evidencia de pruebas está en
+[`docs/02_diseno_pruebas.md`](02_diseno_pruebas.md) y
+[`docs/04_validacion.md`](04_validacion.md).
+
+La suite existente cubre los caminos factibles analizados; no se añadió ni
+modificó una prueba histórica. La salida de cero iteraciones en `Pago.confirmar`
+es estructural, pero contradice la invariante de que un pago debe contener al
+menos una cuota; la mutabilidad de la lista se conserva como limitación
+observada, no como un estado válido probado.
+

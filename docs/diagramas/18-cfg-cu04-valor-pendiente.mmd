@@ -1,0 +1,6 @@
+flowchart TD
+    I([Inicio]) --> A{estado == PAGADA?}
+    A -- Si --> B[Retornar 0]
+    A -- No --> C[Retornar valor]
+    B --> Z([Fin])
+    C --> Z

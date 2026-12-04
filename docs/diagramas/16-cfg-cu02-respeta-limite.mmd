@@ -1,0 +1,9 @@
+flowchart TD
+    I([Inicio]) --> A{monto > limite por ingreso?}
+    A -- Si --> B[Retornar False]
+    A -- No --> C{monto > tope absoluto?}
+    C -- Si --> D[Retornar False]
+    C -- No --> E[Retornar True]
+    B --> Z([Fin])
+    D --> Z
+    E --> Z

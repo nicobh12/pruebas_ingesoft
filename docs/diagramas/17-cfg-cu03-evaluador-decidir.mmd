@@ -1,0 +1,13 @@
+flowchart TD
+    I([Inicio]) --> A{Coincidencia en listas?}
+    A -- Si --> B[Rechazar por listas]
+    A -- No --> C{Central disponible?}
+    C -- No --> D[Revision manual]
+    C -- Si --> E[Calcular puntaje]
+    E --> F{Puntaje < minimo?}
+    F -- Si --> G[Rechazar por puntaje]
+    F -- No --> H[Aprobar]
+    B --> Z([Fin])
+    D --> Z
+    G --> Z
+    H --> Z

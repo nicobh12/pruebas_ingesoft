@@ -1,0 +1,12 @@
+flowchart TD
+    I([Inicio]) --> A{estado != EN_CONCILIACION?}
+    A -- Si --> B[Lanzar PagoNoEnConciliacion]
+    A -- No --> C{monto < total cuotas?}
+    C -- Si --> D[Lanzar FondosInsuficientes]
+    C -- No --> E[Estado CONFIRMADO]
+    E --> F{Hay otra cuota?}
+    F -- Si --> G[Marcar cuota PAGADA]
+    G --> F
+    F -- No --> Z([Fin])
+    B --> Z
+    D --> Z

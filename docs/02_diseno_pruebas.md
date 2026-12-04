@@ -155,11 +155,145 @@ referencia.
 
 ## 5. Análisis de caminos y V(G)
 
-La suite histórica se diseñó con los caminos esperados del RF, no con el
-código. Las ampliaciones post-construcción están diferenciadas en la sección
-anterior. En la Fase 3 se verifica que el código tenga exactamente esas
-decisiones; en la Fase 4 se recalcula V(G) por aristas−nodos+2, regiones y
-predicados+1.
+La suite histórica se diseñó con los caminos esperados de los requisitos, no
+con el código. Los valores siguientes son una verificación retrospectiva
+post-construcción sobre el código vigente. El análisis es intraprocedimental:
+cada `if`/`elif` y la condición de continuación de cada ciclo cuentan como
+decisión; las llamadas a otros métodos se representan como acciones, sin
+expandir su implementación. En particular, el `for` de `Pago.confirmar` sí se
+incluye; el generador interno de `Pago.total_cuotas` no forma parte de este
+método.
+
+Los cinco grafos tienen una entrada, una salida y un componente conexo
+(`P = 1`). Se contrasta `V(G) = E − N + 2P` con decisiones + 1. Los grafos
+editables y sus renderizados están en [`docs/diagramas/`](diagramas/).
+
+| Operación | N | E | P | E−N+2P | Decisiones | Decisiones+1 | Caminos base |
+|---|---:|---:|---:|---:|---:|---:|---|
+| `Cliente.registrar_intento_kyc` | 8 | 9 | 1 | 3 | 2 | 3 | Éxito; fallo no terminal; tercer fallo |
+| `Solicitud.respeta_limite` | 7 | 8 | 1 | 3 | 2 | 3 | Rechazo por ingreso; rechazo por tope; aceptación |
+| `EvaluadorRiesgo.decidir` | 10 | 12 | 1 | 4 | 3 | 4 | Listas; central no disponible; puntaje bajo; aprobación |
+| `Cuota.valor_pendiente` | 5 | 5 | 1 | 2 | 1 | 2 | Cuota pagada; cuota pendiente |
+| `Pago.confirmar` | 9 | 11 | 1 | 4 | 3 | 4 | Estado inválido; fondos insuficientes; cero iteraciones; una o más iteraciones |
+
+### Grafos de flujo de control
+
+#### CU01 — `Cliente.registrar_intento_kyc`
+
+```mermaid
+flowchart TD
+    I([Inicio]) --> A[Incrementar intentos]
+    A --> B{exitoso?}
+    B -- Si --> C[Estado VALIDADA]
+    B -- No --> D{intentos >= 3?}
+    D -- Si --> E[Estado EN_REVISION_MANUAL]
+    D -- No --> F[Estado PENDIENTE]
+    C --> Z([Fin])
+    E --> Z
+    F --> Z
+```
+
+#### CU02 — `Solicitud.respeta_limite`
+
+```mermaid
+flowchart TD
+    I([Inicio]) --> A{monto > limite por ingreso?}
+    A -- Si --> B[Retornar False]
+    A -- No --> C{monto > tope absoluto?}
+    C -- Si --> D[Retornar False]
+    C -- No --> E[Retornar True]
+    B --> Z([Fin])
+    D --> Z
+    E --> Z
+```
+
+#### CU03 — `EvaluadorRiesgo.decidir`
+
+```mermaid
+flowchart TD
+    I([Inicio]) --> A{Coincidencia en listas?}
+    A -- Si --> B[Rechazar por listas]
+    A -- No --> C{Central disponible?}
+    C -- No --> D[Revision manual]
+    C -- Si --> E[Calcular puntaje]
+    E --> F{Puntaje < minimo?}
+    F -- Si --> G[Rechazar por puntaje]
+    F -- No --> H[Aprobar]
+    B --> Z([Fin])
+    D --> Z
+    G --> Z
+    H --> Z
+```
+
+#### CU04 — `Cuota.valor_pendiente`
+
+```mermaid
+flowchart TD
+    I([Inicio]) --> A{estado == PAGADA?}
+    A -- Si --> B[Retornar 0]
+    A -- No --> C[Retornar valor]
+    B --> Z([Fin])
+    C --> Z
+```
+
+#### CU04 — `Pago.confirmar`
+
+```mermaid
+flowchart TD
+    I([Inicio]) --> A{estado != EN_CONCILIACION?}
+    A -- Si --> B[Lanzar PagoNoEnConciliacion]
+    A -- No --> C{monto < total cuotas?}
+    C -- Si --> D[Lanzar FondosInsuficientes]
+    C -- No --> E[Estado CONFIRMADO]
+    E --> F{Hay otra cuota?}
+    F -- Si --> G[Marcar cuota PAGADA]
+    G --> F
+    F -- No --> Z([Fin])
+    B --> Z
+    D --> Z
+```
+
+| Operación | Fuente editable | Renderizado |
+|---|---|---|
+| CU01 `Cliente.registrar_intento_kyc` | [15-cfg-cu01-registrar-intento-kyc.mmd](diagramas/15-cfg-cu01-registrar-intento-kyc.mmd) | [15-cfg-cu01-registrar-intento-kyc.svg](diagramas/15-cfg-cu01-registrar-intento-kyc.svg) |
+| CU02 `Solicitud.respeta_limite` | [16-cfg-cu02-respeta-limite.mmd](diagramas/16-cfg-cu02-respeta-limite.mmd) | [16-cfg-cu02-respeta-limite.svg](diagramas/16-cfg-cu02-respeta-limite.svg) |
+| CU03 `EvaluadorRiesgo.decidir` | [17-cfg-cu03-evaluador-decidir.mmd](diagramas/17-cfg-cu03-evaluador-decidir.mmd) | [17-cfg-cu03-evaluador-decidir.svg](diagramas/17-cfg-cu03-evaluador-decidir.svg) |
+| CU04 `Cuota.valor_pendiente` | [18-cfg-cu04-valor-pendiente.mmd](diagramas/18-cfg-cu04-valor-pendiente.mmd) | [18-cfg-cu04-valor-pendiente.svg](diagramas/18-cfg-cu04-valor-pendiente.svg) |
+| CU04 `Pago.confirmar` | [19-cfg-cu04-pago-confirmar.mmd](diagramas/19-cfg-cu04-pago-confirmar.mmd) | [19-cfg-cu04-pago-confirmar.svg](diagramas/19-cfg-cu04-pago-confirmar.svg) |
+
+### Caminos independientes, factibilidad y pruebas
+
+| Operación | Camino base | Prueba(s) que recorre(n) | Factibilidad / alcance |
+|---|---|---|---|
+| Cliente | P1: éxito → `VALIDADA` | CP-CU01-005 | Factible. |
+| Cliente | P2: fallo y contador < 3 → `PENDIENTE` | CP-CU01-002, CP-CU01-003 | Factible. Ambas pruebas recorren el mismo camino estructural con valores distintos del contador. |
+| Cliente | P3: fallo y contador ≥ 3 → `EN_REVISION_MANUAL` | CP-CU01-004 | Factible. |
+| Solicitud | P1: excede límite por ingreso | CP-CU02-003 | Factible. |
+| Solicitud | P2: no excede límite por ingreso, excede tope absoluto | CP-CU02-005 | Factible. |
+| Solicitud | P3: no excede ninguno de los límites | CP-CU02-006; los límites inclusivos también aparecen en CP-CU02-002/004 | Factible. |
+| Evaluador | P1: coincidencia en listas → rechazo | CP-CU03-008 | Factible; termina antes de consultar central o calcular puntaje. |
+| Evaluador | P2: sin coincidencia, central no disponible → revisión manual | CP-CU03-009 | Factible. |
+| Evaluador | P3: central disponible, puntaje bajo → rechazo | CP-CU03-010 | Factible. |
+| Evaluador | P4: central disponible, puntaje suficiente → aprobación | CP-CU03-011 | Factible. |
+| Cuota | P1: estado `PAGADA` → valor cero | CP-CU04-002 | Factible. |
+| Cuota | P2: estado distinto de `PAGADA` → valor de cuota | CP-CU04-001 | Factible. |
+| Pago | P1: estado inválido | CP-CU04-014 | Factible. |
+| Pago | P2: estado válido, fondos insuficientes | CP-CU04-015 | Factible. |
+| Pago | P3: válido, fondos suficientes, ciclo con cero iteraciones | Ninguna | Ruta estructural del CFG, pero no es un estado de dominio válido: `Pago.__post_init__` exige al menos una cuota. `cuotas` es mutable, de modo que el objeto podría vaciarse después; no se usa esa mutación inválida para forzar cobertura. |
+| Pago | P4: válido, fondos suficientes, ciclo con una o más iteraciones | CP-CU04-013 (una cuota); CP-POST-029 (dos cuotas, integración de sistema) | Factible. CP-POST-029 verifica efectos multicuota; repetir el ciclo no añade por sí solo un camino independiente. |
+
+En CU01 se normaliza aquí la numeración documental sin editar pruebas
+históricas: la base asigna P1 al éxito (CP-CU01-005), P2 al fallo no terminal
+(CP-CU01-002/003) y P3 al tercer fallo (CP-CU01-004). Los docstrings históricos
+de CP-CU01-002 y CP-CU01-003 llaman a esos dos valores “camino 1” y “camino 2”,
+aunque siguen la misma rama del grafo. Esa numeración histórica no se interpreta
+como dos caminos independientes.
+
+La ruta P3 de `Pago.confirmar` y la ruta P4 son estructuralmente distintas por
+la salida o entrada al ciclo. La invariante de al menos una cuota excluye P3
+para una instancia válida construida normalmente. No se debilita la invariante
+ni se agrega una prueba artificial; los dos caminos de error y el camino
+factible con iteración están cubiertos.
 
 ### Pruebas de sistema post-construcción — corrección 08
 
