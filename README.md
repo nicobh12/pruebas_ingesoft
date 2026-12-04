@@ -100,7 +100,6 @@ histórico distingue la suite original de la corregida.
   arnés de medición, no funcionalidad del sistema.
 - Balance del agente, correcciones y recomendaciones en
   [`docs/05_bitacora_agente.md`](docs/05_bitacora_agente.md).
-- Portada con `[COMPLETAR: nombres y códigos]` hasta que el grupo los confirme.
 
 Comandos:
 
