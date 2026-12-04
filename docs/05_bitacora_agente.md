@@ -1,10 +1,12 @@
 # Bitácora de trabajo con el agente — Fases 0 a 5
 
-> Resumen reconstruido a partir de `docs/01_diseno_grasp.md`,
+> Resumen retrospectivo construido a partir de `docs/01_diseno_grasp.md`,
 > `docs/02_diseno_pruebas.md`, `docs/03_reporte_fase3.md`,
 > `docs/04_validacion.md`, `tests/FROZEN.sha256` y los commits del repositorio.
 > No sustituye una transcripción literal de la conversación; documenta las
-> consignas aplicadas y los puntos en los que hubo aprobación explícita.
+> consignas aplicadas y los puntos en los que hubo aprobación explícita. Los
+> prompts de la construcción original no están disponibles literalmente en el
+> historial accesible; la sección 2 es un resumen, no una cita.
 
 ## 1. Reglas de trabajo acordadas
 
@@ -35,7 +37,7 @@
 
 | Hito | Qué se aprobó | Evidencia |
 |---|---|---|
-| Fase 0 | CU01–CU04 y cadena originación→cobro. | Cobertura 26/26 RF y 11/11 RNF. |
+| Fase 0 | CU01–CU04 y cadena originación→cobro. | Los 26 RF y 11 RNF se trazaron; el trazado no prueba su cumplimiento. |
 | Fase 1 | Especificación, DSS, clases, GRASP y 14 diagramas. | `docs/01_diseno_grasp.md`. |
 | Fase 2 | 125 casos, matriz y criterios congelados antes del código. | Commit `03c4fd4` (solo `tests/`) y `tests/FROZEN.sha256`. |
 | Fase 3 | Corrección de dos pruebas de aceptación contradictorias. | Commit `183c9ba` y `docs/03_reporte_fase3.md`. |
@@ -154,9 +156,11 @@ post-construcción: no se atribuyen al diseño histórico anterior a `src/`.
 La suite del proyecto queda compuesta por **125 pruebas históricas corregidas**,
 **7 pruebas post-build de RF09**, **12 pruebas post-build de particiones y
 límites** y **10 pruebas post-build de sistema**: **154 pruebas en total**.
-La matriz consolidada contiene **154 escenarios**. Las 125 históricas y sus
-aserciones se preservan; las ampliaciones de las correcciones 07–10 son
-posteriores a la construcción.
+La matriz consolidada contiene **154 escenarios**. El estado histórico
+corregido en `3b45f08` se preserva durante las ampliaciones 07–10; esto no
+significa que la suite original de `03c4fd4` permaneciera inmutable durante
+toda la historia. En `183c9ba` se modificó la preparación de dos pruebas de
+aceptación y se regeneró el manifiesto; sus aserciones se mantuvieron.
 
 Comandos ejecutados para el cierre:
 
@@ -218,3 +222,77 @@ Verificación de la corrección:
 | `git diff --check` | Sin errores. |
 | Comparación contra `3b45f08` | Sin diferencias en pruebas históricas, manifiesto ni matriz histórica. |
 | Matrices | 161 escenarios consolidados y 36 complementarios; identificadores únicos y referencias verificadas. |
+
+## 13. Corrección 13 — procedencia y consolidación de evidencia
+
+Este registro separa evidencia versionada, mensajes literales accesibles y
+reconstrucciones retrospectivas. El historial local de esta conversación
+conserva los mensajes de instrucciones de las correcciones posteriores (sesión
+`53d3cbe8-5461-4638-a671-d7123b87e853`, turnos 6–25). No se exportaron al
+repositorio las transcripciones completas ni los intercambios originales de
+diseño y construcción; por ello, las síntesis de las secciones 2–6 no son citas.
+
+### 13.1 Etapas e intervenciones
+
+| Intervención | Objetivo, prompt y restricciones | Plan y aprobación | Cambios, resultados, fallos y commit | Límite |
+|---|---|---|---|---|
+| Diseño y construcción original | Diseñar CU01–CU04, preparar pruebas antes de implementar y construir contra esa suite. El prompt original no está disponible literalmente; las consignas de la sección 2 son un resumen. | No se conservó una transcripción de los planes ni de sus aprobaciones. | `03c4fd4` congeló las pruebas; `a12ac4e` contiene la primera implementación. `docs/03_reporte_fase3.md` registra 125/125 después de la corrección histórica. | No se encontró log original de terminal/JUnit para la primera ejecución. |
+| Corrección histórica de aceptación | Corregir la preparación redundante de CP-CU04-044/045 sin relajar aserciones ni hacer idempotente el registro de documento. Instrucción resumida en `docs/03_reporte_fase3.md` y esta bitácora. | La aprobación de la excepción se afirma en los reportes; no se dispone de una transcripción literal independiente. | `183c9ba` retiró la llamada redundante en dos pruebas, quitó un import y regeneró el manifiesto; resultado posterior documentado: 125/125. | Dos archivos de pruebas cambiaron y el manifiesto se regeneró. Fue una excepción efectiva al congelamiento original, aunque las aserciones no cambiaran. |
+| Fase A — correcciones 01–03 | Preservar estados Git, distinguir integridad vigente e histórica y reproducir `a12ac4e` sin alterar `main`. Instrucciones accesibles en turnos 6–8; cierre en turno 9. | El cierre confirma la realización. Los planes/aprobaciones individuales se resumen en la sección 7; no se reproducen como citas literales. | Referencias y registro histórico, verificadores y reproducción en [`evidencia/reproduccion_a12ac4e/`](evidencia/reproduccion_a12ac4e/). Commits asociados: `96d7716`, `ba73fa5`. | La reproducción es posterior, no ejecución original; ambas pruebas de aceptación se detuvieron antes de sus aserciones. |
+| Fase B — correcciones 04–06 | Corregir referencias inequívocas y no inferir reglas de negocio. Instrucciones accesibles en turnos 10–12; el mensaje de RF09 incluye “Aprueba todo sin preguntar”. | La aclaración de RF09 se tomó como decisión humana para el oráculo, no como aprobación normativa del profesor. El resto se resume en la sección 8. | Siete escenarios RF09 RED antes del cambio y GREEN después; cambio de producción y pruebas post-build en `7e15ffb`; separación de verificación histórica en `ba73fa5`. | Los resultados RED/GREEN están en `docs/04_validacion.md`; no se encontraron logs originales de esa secuencia. RF11, RF26, `monto_conciliado` y montos ambiguos siguen pendientes. |
+| Fase C — correcciones 07–10 | Completar particiones/límites, sistema y trazabilidad; aclarar RNF/aceptación sin tocar la suite histórica ni inventar oráculos. Instrucciones accesibles en turnos 13 y 16–19. | El cierre del turno 20 confirma revisión y aprobación técnica de las cuatro correcciones; no es aprobación normativa. | 12 pruebas de límites, 10 de sistema y matriz inicial de 154 escenarios; commit `c6e7b90`. Detalle en la sección 9. | Ampliaciones post-construcción, no parte del diseño anterior a la implementación. |
+| Intervención posterior a C — corrección 11 | Medir lotes, registrar errores/percentiles y definir carga sostenida sin presentarla como resultado de producción. Prompt accesible en turno 21. | La aprobación del plan consta como resumen retrospectivo en la sección 10; no se halló una transcripción literal independiente. | Script, tres pruebas del arnés y cuatro escenarios de medición; commit `bb1691f`. | Mediciones locales, secuenciales y en memoria; plan de 3600 s no ejecutado. Los documentos previos no formalizan la denominación “Fase D”. |
+| Corrección 12 | Recalcular cinco CFG desde el código, contar ciclos, mapear caminos factibles y corregir documentos sin alterar pruebas históricas. Prompt/plan accesibles en turno 22 y respuesta asociada. | Aprobación literal conjunta de correcciones 12–14, reproducida abajo. | Cinco grafos y renderizados, V(G) de Pago corregida a 4 y numeración documental de CU01 normalizada; no se añadieron pruebas. 157 passed en 2.52 s; verificador histórico código 0; commit `adb8d56`. | Cero iteraciones de Pago es estructural, pero viola la invariante en un objeto construido normalmente; no se fuerza por mutación. |
+| Corrección 13 | Consolidar evidencia del agente sin reconstruir conversaciones, diferenciando construcción, excepción histórica y ampliaciones. Prompt/plan accesibles en turno 24 y respuesta asociada. | Aprobación literal conjunta de correcciones 12–14. | Esta sección registra procedencia, aprobaciones, limitaciones y referencias sin duplicar la evidencia completa. | Los prompts originales de diseño/construcción no están disponibles literalmente; se mantienen como resúmenes retrospectivos. |
+
+### 13.2 Aprobación humana conjunta de las correcciones 12–14
+
+La instrucción de autorización del usuario, recibida el 4 de diciembre de
+2026, dice literalmente:
+
+> “Apruebo expresamente los planes presentados para las correcciones 12, 13 y
+> 14. Autorizo su ejecución consecutiva, en ese orden, sin solicitar una nueva
+> aprobación entre correcciones, siempre que se respete el alcance de los
+> planes aprobados.”
+
+La misma aprobación prohíbe modificar pruebas históricas, auxiliares,
+manifiesto y matriz histórica; implementar reglas pendientes; inventar
+evidencia; o ampliar el alcance. Autoriza los commits de cada corrección y,
+solo tras completar satisfactoriamente las tres, un push normal a `main` y la
+publicación individual de las etiquetas históricas después de verificar sus
+destinos.
+
+### 13.3 CP-CU04-044/045: ejecución original frente a reproducción
+
+La evidencia disponible de la primera ejecución de Fase 3 es el reporte
+textual: 123/125 aprobadas y dos fallidas. No se conservó su traza original.
+Los archivos de [`evidencia/reproduccion_a12ac4e/`](evidencia/reproduccion_a12ac4e/)
+son reproducciones posteriores independientes:
+
+| Caso | Esperado tras preparar datos | Fallo observado y punto de interrupción | Causa raíz y corrección | Resultado posterior / impacto |
+|---|---|---|---|---|
+| CP-CU04-044 | Pago `EN_CONCILIACION`, comprobante emitido y recordatorios bloqueados. | `DocumentoDuplicado` durante preparación; secuencia reproducida: prueba `:45` → `tests/support.py:236` → helper `:115` → `src/application/servicio_registro.py:90`. Las aserciones no se ejecutaron. | Preparación duplicada en la prueba, no defecto del pago. Producción debe rechazar duplicados según CP-CU01-013. `183c9ba` retiró la llamada redundante. | `docs/03_reporte_fase3.md` registra 125/125 después. La reproducción de `a12ac4e` volvió a fallar antes de las aserciones. |
+| CP-CU04-045 | Pago rechazado persistido, con código de soporte y cuota atrasada. | `DocumentoDuplicado` durante preparación; secuencia reproducida: prueba `:68` → `tests/support.py:236` → helper `:115` → `src/application/servicio_registro.py:90`. No se creó ni rechazó pago y las aserciones no se ejecutaron. | Mismo error de fixture atribuible al diseño de preparación del agente; no se cambió la regla de unicidad en producción. `183c9ba` retiró la llamada redundante. | Mismo resultado posterior documentado. Dos archivos de aceptación y el manifiesto cambiaron; las aserciones permanecieron iguales. |
+
+Las trazas completas, tiempos individuales y explicación están en
+[`reporte_reproduccion.txt`](evidencia/reproduccion_a12ac4e/reporte_reproduccion.txt),
+los XML y las salidas CP-CU04-044/045 de esa carpeta. La modificación fue una
+excepción autorizada al congelamiento original; no se afirma que las pruebas
+originales permanecieran intactas durante toda la historia.
+
+### 13.4 Estados documentales y límites
+
+- `docs/03_reporte_fase3.md` describe la construcción y la corrección histórica,
+  no la cantidad actual. Su V(G)=3 previsto para `Pago.confirmar` se conserva
+  como registro de etapa; la corrección 12 documenta V(G)=4 vigente.
+- `docs/04_validacion.md` conserva la validación original y añade resultados
+  identificados de ampliaciones posteriores; no todos corresponden a una misma
+  ejecución o fecha.
+- `TRABAJO_FINAL.md` es el informe consolidado vigente; sus cifras no se
+  retroproyectan al diseño o construcción original.
+- El RED/GREEN de RF09 está descrito en `docs/04_validacion.md` y la sección 8;
+  no se encontraron logs de terminal/JUnit de esa secuencia.
+- No se implementaron reglas para RF11, días hábiles de RF26,
+  `monto_conciliado` ni validaciones de monto sin respaldo confirmado. La
+  aprobación de esta conversación autoriza documentación y validación, no
+  decisiones de negocio pendientes.
