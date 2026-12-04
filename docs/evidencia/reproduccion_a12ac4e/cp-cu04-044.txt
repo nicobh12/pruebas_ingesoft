@@ -1,0 +1,971 @@
+[REPRODUCCION POSTERIOR DE ESTADO HISTORICO; NO ES REGISTRO ORIGINAL]
+[Commit de codigo: a12ac4e51c24832b2d15aa746a5774dc415da961]
+[EJECUCION INDIVIDUAL CP-CU04-044]
+
+============================= test session starts =============================
+platform win32 -- Python 3.13.2, pytest-9.2.0, pluggy-1.7.0 -- C:\Users\orlan\AppData\Local\Programs\Python\Python313\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Users\orlan\Desktop\Proyecto_Final_Ingesof-repro-a12ac4e
+configfile: pytest.ini
+collecting ... collected 1 item
+
+tests/acceptance/test_cu04_aceptacion.py::test_cp_cu04_044_pago_bloquea_recordatorios_y_entrega_comprobante FAILED [100%]
+
+================================== FAILURES ===================================
+______ test_cp_cu04_044_pago_bloquea_recordatorios_y_entrega_comprobante ______
+
+cls = <class '_pytest.runner.CallInfo'>
+func = <function call_and_report.<locals>.<lambda> at 0x0000028107B26200>
+when = 'call'
+reraise = (<class '_pytest.outcomes.Exit'>, <class 'KeyboardInterrupt'>)
+
+    @classmethod
+    def from_call(
+        cls,
+        func: Callable[[], TResult],
+        when: Literal["collect", "setup", "call", "teardown"],
+        reraise: type[BaseException] | tuple[type[BaseException], ...] | None = None,
+    ) -> CallInfo[TResult]:
+        """Call func, wrapping the result in a CallInfo.
+    
+        :param func:
+            The function to call. Called without arguments.
+        :type func: Callable[[], _pytest.runner.TResult]
+        :param when:
+            The phase in which the function is called.
+        :param reraise:
+            Exception or exceptions that shall propagate if raised by the
+            function, instead of being wrapped in the CallInfo.
+        """
+        excinfo = None
+        instant = timing.Instant()
+        try:
+>           result: TResult | None = func()
+                                     ^^^^^^
+
+..\..\AppData\Local\Programs\Python\Python313\Lib\site-packages\_pytest\runner.py:361: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+>       lambda: runtest_hook(item=item, **kwds),
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        when=when,
+        reraise=get_reraise_exceptions(item.config),
+    )
+
+..\..\AppData\Local\Programs\Python\Python313\Lib\site-packages\_pytest\runner.py:250: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <HookCaller 'pytest_runtest_call'>
+kwargs = {'item': <Function test_cp_cu04_044_pago_bloquea_recordatorios_y_entrega_comprobante>}
+
+    def __call__(self, **kwargs: object) -> Any:
+        """Call the hook.
+    
+        Only accepts keyword arguments, which should match the hook
+        specification.
+    
+        Returns the result(s) of calling all registered plugins, see
+        :ref:`calling`.
+        """
+        assert not self.is_historic(), (
+            "Cannot directly call a historic hook - use call_historic instead."
+        )
+        call_kwargs = self._apply_defaults(kwargs)
+        self._verify_all_args_are_provided(call_kwargs)
+        firstresult = self.spec.opts.get("firstresult", False) if self.spec else False
+        # Copy because plugins may register other plugins during iteration (#438).
+>       return self._hookexec(
+            self.name, self._hookimpls.copy(), call_kwargs, firstresult
+        )
+
+..\..\AppData\Local\Programs\Python\Python313\Lib\site-packages\pluggy\_caller.py:197: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <_pytest.config.PytestPluginManager object at 0x0000028106F6CAD0>
+hook_name = 'pytest_runtest_call'
+methods = [<HookImpl plugin_name='threadexception', plugin=<module '_pytest.threadexception' from 'C:\\Users\\orlan\\AppData\\Lo...e=None>>, <HookImpl plugin_name='logging-plugin', plugin=<_pytest.logging.LoggingPlugin object at 0x00000281071BB770>>]
+kwargs = {'item': <Function test_cp_cu04_044_pago_bloquea_recordatorios_y_entrega_comprobante>}
+firstresult = False
+
+    def _hookexec(
+        self,
+        hook_name: str,
+        methods: Sequence[HookImpl],
+        kwargs: Mapping[str, object],
+        firstresult: bool,
+    ) -> object | list[object]:
+        # called from all hookcaller instances.
+        # enable_tracing will set its own wrapping function at self._inner_hookexec
+>       return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+..\..\AppData\Local\Programs\Python\Python313\Lib\site-packages\pluggy\_manager.py:183: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+hook_name = 'pytest_runtest_call'
+hook_impls = [<HookImpl plugin_name='threadexception', plugin=<module '_pytest.threadexception' from 'C:\\Users\\orlan\\AppData\\Lo...e=None>>, <HookImpl plugin_name='logging-plugin', plugin=<_pytest.logging.LoggingPlugin object at 0x00000281071BB770>>]
+caller_kwargs = {'item': <Function test_cp_cu04_044_pago_bloquea_recordatorios_y_entrega_comprobante>}
+firstresult = False
+
+    def _multicall(
+        hook_name: str,
+        hook_impls: Sequence[HookImpl],
+        caller_kwargs: Mapping[str, object],
+        firstresult: bool,
+    ) -> object | list[object]:
+        """Execute a call into multiple python functions/methods and return the
+        result(s).
+    
+        ``caller_kwargs`` comes from HookCaller.__call__().
+        """
+        __tracebackhide__ = True
+        results: list[object] = []
+        exception = None
+        teardowns: list[Teardown] = []
+        try:  # run impl and wrapper setup functions in a loop
+            for hook_impl in reversed(hook_impls):
+                try:
+                    args = [caller_kwargs[argname] for argname in hook_impl.argnames]
+                    if hook_impl.kwargnames:
+                        kwargs = {
+                            argname: caller_kwargs[argname]
+                            for argname in hook_impl.kwargnames
+                            if argname in caller_kwargs
+                        } or None
+                    else:
+                        kwargs = None
+                except KeyError as e:
+                    raise HookCallError(
+                        f"hook call must provide argument {e.args[0]!r}"
+                    ) from e
+    
+                if hook_impl.hookwrapper:
+                    function_gen = run_old_style_hookwrapper(
+                        hook_impl, hook_name, args, kwargs
+                    )
+    
+                    next(function_gen)  # first yield
+                    teardowns.append(function_gen)
+    
+                elif hook_impl.wrapper:
+                    if kwargs is None:
+                        res = hook_impl.function(*args)
+                    else:
+                        res = hook_impl.function(*args, **kwargs)
+                    # If this cast is not valid, a type error is raised below,
+                    # which is the desired response.
+                    if TYPE_CHECKING:
+                        function_gen = cast(Generator[None, object, object], res)
+                    else:
+                        function_gen = res
+                    try:
+                        next(function_gen)  # first yield
+                    except StopIteration:
+                        _raise_wrapfail(function_gen, "did not yield")
+                    teardowns.append(function_gen)
+                else:
+                    if kwargs is None:
+                        res = hook_impl.function(*args)
+                    else:
+                        res = hook_impl.function(*args, **kwargs)
+                    if res is not None:
+                        results.append(res)
+                        if firstresult:  # halt further impl calls
+                            break
+        except BaseException as exc:
+            exception = exc
+        finally:
+            if firstresult:  # first result hooks return a single value
+                result = results[0] if results else None
+            else:
+                result = results
+    
+            # run all wrapper post-yield blocks
+            for teardown in reversed(teardowns):
+                try:
+                    if exception is not None:
+                        try:
+                            teardown.throw(exception)
+                        except RuntimeError as re:
+                            # StopIteration from generator causes RuntimeError
+                            # even for coroutine usage - see #544
+                            if (
+                                isinstance(exception, StopIteration)
+                                and re.__cause__ is exception
+                            ):
+                                teardown.close()
+                                continue
+                            else:
+                                raise
+                    else:
+                        teardown.send(result)
+                    # Following is unreachable for a well behaved hook wrapper.
+                    # Try to force finalizers otherwise postponed till GC action.
+                    # Note: close() may raise if generator handles GeneratorExit.
+                    teardown.close()
+                except StopIteration as si:
+                    result = si.value
+                    exception = None
+                    continue
+                except BaseException as e:
+                    exception = e
+                    continue
+                _raise_wrapfail(teardown, "has second yield")
+    
+        if exception is not None:
+>           raise exception
+
+..\..\AppData\Local\Programs\Python\Python313\Lib\site-packages\pluggy\_execution.py:195: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+hook_name = 'pytest_runtest_call'
+hook_impls = [<HookImpl plugin_name='threadexception', plugin=<module '_pytest.threadexception' from 'C:\\Users\\orlan\\AppData\\Lo...e=None>>, <HookImpl plugin_name='logging-plugin', plugin=<_pytest.logging.LoggingPlugin object at 0x00000281071BB770>>]
+caller_kwargs = {'item': <Function test_cp_cu04_044_pago_bloquea_recordatorios_y_entrega_comprobante>}
+firstresult = False
+
+    def _multicall(
+        hook_name: str,
+        hook_impls: Sequence[HookImpl],
+        caller_kwargs: Mapping[str, object],
+        firstresult: bool,
+    ) -> object | list[object]:
+        """Execute a call into multiple python functions/methods and return the
+        result(s).
+    
+        ``caller_kwargs`` comes from HookCaller.__call__().
+        """
+        __tracebackhide__ = True
+        results: list[object] = []
+        exception = None
+        teardowns: list[Teardown] = []
+        try:  # run impl and wrapper setup functions in a loop
+            for hook_impl in reversed(hook_impls):
+                try:
+                    args = [caller_kwargs[argname] for argname in hook_impl.argnames]
+                    if hook_impl.kwargnames:
+                        kwargs = {
+                            argname: caller_kwargs[argname]
+                            for argname in hook_impl.kwargnames
+                            if argname in caller_kwargs
+                        } or None
+                    else:
+                        kwargs = None
+                except KeyError as e:
+                    raise HookCallError(
+                        f"hook call must provide argument {e.args[0]!r}"
+                    ) from e
+    
+                if hook_impl.hookwrapper:
+                    function_gen = run_old_style_hookwrapper(
+                        hook_impl, hook_name, args, kwargs
+                    )
+    
+                    next(function_gen)  # first yield
+                    teardowns.append(function_gen)
+    
+                elif hook_impl.wrapper:
+                    if kwargs is None:
+                        res = hook_impl.function(*args)
+                    else:
+                        res = hook_impl.function(*args, **kwargs)
+                    # If this cast is not valid, a type error is raised below,
+                    # which is the desired response.
+                    if TYPE_CHECKING:
+                        function_gen = cast(Generator[None, object, object], res)
+                    else:
+                        function_gen = res
+                    try:
+                        next(function_gen)  # first yield
+                    except StopIteration:
+                        _raise_wrapfail(function_gen, "did not yield")
+                    teardowns.append(function_gen)
+                else:
+                    if kwargs is None:
+                        res = hook_impl.function(*args)
+                    else:
+                        res = hook_impl.function(*args, **kwargs)
+                    if res is not None:
+                        results.append(res)
+                        if firstresult:  # halt further impl calls
+                            break
+        except BaseException as exc:
+            exception = exc
+        finally:
+            if firstresult:  # first result hooks return a single value
+                result = results[0] if results else None
+            else:
+                result = results
+    
+            # run all wrapper post-yield blocks
+            for teardown in reversed(teardowns):
+                try:
+                    if exception is not None:
+                        try:
+>                           teardown.throw(exception)
+
+..\..\AppData\Local\Programs\Python\Python313\Lib\site-packages\pluggy\_execution.py:167: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <_pytest.logging.LoggingPlugin object at 0x00000281071BB770>
+item = <Function test_cp_cu04_044_pago_bloquea_recordatorios_y_entrega_comprobante>
+
+    @hookimpl(wrapper=True)
+    def pytest_runtest_call(self, item: nodes.Item) -> Generator[None]:
+        self.log_cli_handler.set_when("call")
+    
+        with self._runtest_for(item, "call"):
+>           yield
+
+..\..\AppData\Local\Programs\Python\Python313\Lib\site-packages\_pytest\logging.py:878: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+hook_name = 'pytest_runtest_call'
+hook_impls = [<HookImpl plugin_name='threadexception', plugin=<module '_pytest.threadexception' from 'C:\\Users\\orlan\\AppData\\Lo...e=None>>, <HookImpl plugin_name='logging-plugin', plugin=<_pytest.logging.LoggingPlugin object at 0x00000281071BB770>>]
+caller_kwargs = {'item': <Function test_cp_cu04_044_pago_bloquea_recordatorios_y_entrega_comprobante>}
+firstresult = False
+
+    def _multicall(
+        hook_name: str,
+        hook_impls: Sequence[HookImpl],
+        caller_kwargs: Mapping[str, object],
+        firstresult: bool,
+    ) -> object | list[object]:
+        """Execute a call into multiple python functions/methods and return the
+        result(s).
+    
+        ``caller_kwargs`` comes from HookCaller.__call__().
+        """
+        __tracebackhide__ = True
+        results: list[object] = []
+        exception = None
+        teardowns: list[Teardown] = []
+        try:  # run impl and wrapper setup functions in a loop
+            for hook_impl in reversed(hook_impls):
+                try:
+                    args = [caller_kwargs[argname] for argname in hook_impl.argnames]
+                    if hook_impl.kwargnames:
+                        kwargs = {
+                            argname: caller_kwargs[argname]
+                            for argname in hook_impl.kwargnames
+                            if argname in caller_kwargs
+                        } or None
+                    else:
+                        kwargs = None
+                except KeyError as e:
+                    raise HookCallError(
+                        f"hook call must provide argument {e.args[0]!r}"
+                    ) from e
+    
+                if hook_impl.hookwrapper:
+                    function_gen = run_old_style_hookwrapper(
+                        hook_impl, hook_name, args, kwargs
+                    )
+    
+                    next(function_gen)  # first yield
+                    teardowns.append(function_gen)
+    
+                elif hook_impl.wrapper:
+                    if kwargs is None:
+                        res = hook_impl.function(*args)
+                    else:
+                        res = hook_impl.function(*args, **kwargs)
+                    # If this cast is not valid, a type error is raised below,
+                    # which is the desired response.
+                    if TYPE_CHECKING:
+                        function_gen = cast(Generator[None, object, object], res)
+                    else:
+                        function_gen = res
+                    try:
+                        next(function_gen)  # first yield
+                    except StopIteration:
+                        _raise_wrapfail(function_gen, "did not yield")
+                    teardowns.append(function_gen)
+                else:
+                    if kwargs is None:
+                        res = hook_impl.function(*args)
+                    else:
+                        res = hook_impl.function(*args, **kwargs)
+                    if res is not None:
+                        results.append(res)
+                        if firstresult:  # halt further impl calls
+                            break
+        except BaseException as exc:
+            exception = exc
+        finally:
+            if firstresult:  # first result hooks return a single value
+                result = results[0] if results else None
+            else:
+                result = results
+    
+            # run all wrapper post-yield blocks
+            for teardown in reversed(teardowns):
+                try:
+                    if exception is not None:
+                        try:
+>                           teardown.throw(exception)
+
+..\..\AppData\Local\Programs\Python\Python313\Lib\site-packages\pluggy\_execution.py:167: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <CaptureManager _method='fd' _global_capturing=<MultiCapture out=<FDCapture 1 oldfd=5 _state='suspended' tmpfile=<Enco..._io.TextIOWrapper name='nul' mode='r' encoding='utf-8'>> _state='suspended' _in_suspended=False> _capture_fixture=None>
+item = <Function test_cp_cu04_044_pago_bloquea_recordatorios_y_entrega_comprobante>
+
+    @hookimpl(wrapper=True)
+    def pytest_runtest_call(self, item: Item) -> Generator[None]:
+        with self.item_capture("call", item):
+>           return (yield)
+                    ^^^^^
+
+..\..\AppData\Local\Programs\Python\Python313\Lib\site-packages\_pytest\capture.py:906: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+hook_name = 'pytest_runtest_call'
+hook_impls = [<HookImpl plugin_name='threadexception', plugin=<module '_pytest.threadexception' from 'C:\\Users\\orlan\\AppData\\Lo...e=None>>, <HookImpl plugin_name='logging-plugin', plugin=<_pytest.logging.LoggingPlugin object at 0x00000281071BB770>>]
+caller_kwargs = {'item': <Function test_cp_cu04_044_pago_bloquea_recordatorios_y_entrega_comprobante>}
+firstresult = False
+
+    def _multicall(
+        hook_name: str,
+        hook_impls: Sequence[HookImpl],
+        caller_kwargs: Mapping[str, object],
+        firstresult: bool,
+    ) -> object | list[object]:
+        """Execute a call into multiple python functions/methods and return the
+        result(s).
+    
+        ``caller_kwargs`` comes from HookCaller.__call__().
+        """
+        __tracebackhide__ = True
+        results: list[object] = []
+        exception = None
+        teardowns: list[Teardown] = []
+        try:  # run impl and wrapper setup functions in a loop
+            for hook_impl in reversed(hook_impls):
+                try:
+                    args = [caller_kwargs[argname] for argname in hook_impl.argnames]
+                    if hook_impl.kwargnames:
+                        kwargs = {
+                            argname: caller_kwargs[argname]
+                            for argname in hook_impl.kwargnames
+                            if argname in caller_kwargs
+                        } or None
+                    else:
+                        kwargs = None
+                except KeyError as e:
+                    raise HookCallError(
+                        f"hook call must provide argument {e.args[0]!r}"
+                    ) from e
+    
+                if hook_impl.hookwrapper:
+                    function_gen = run_old_style_hookwrapper(
+                        hook_impl, hook_name, args, kwargs
+                    )
+    
+                    next(function_gen)  # first yield
+                    teardowns.append(function_gen)
+    
+                elif hook_impl.wrapper:
+                    if kwargs is None:
+                        res = hook_impl.function(*args)
+                    else:
+                        res = hook_impl.function(*args, **kwargs)
+                    # If this cast is not valid, a type error is raised below,
+                    # which is the desired response.
+                    if TYPE_CHECKING:
+                        function_gen = cast(Generator[None, object, object], res)
+                    else:
+                        function_gen = res
+                    try:
+                        next(function_gen)  # first yield
+                    except StopIteration:
+                        _raise_wrapfail(function_gen, "did not yield")
+                    teardowns.append(function_gen)
+                else:
+                    if kwargs is None:
+                        res = hook_impl.function(*args)
+                    else:
+                        res = hook_impl.function(*args, **kwargs)
+                    if res is not None:
+                        results.append(res)
+                        if firstresult:  # halt further impl calls
+                            break
+        except BaseException as exc:
+            exception = exc
+        finally:
+            if firstresult:  # first result hooks return a single value
+                result = results[0] if results else None
+            else:
+                result = results
+    
+            # run all wrapper post-yield blocks
+            for teardown in reversed(teardowns):
+                try:
+                    if exception is not None:
+                        try:
+>                           teardown.throw(exception)
+
+..\..\AppData\Local\Programs\Python\Python313\Lib\site-packages\pluggy\_execution.py:167: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+item = <Function test_cp_cu04_044_pago_bloquea_recordatorios_y_entrega_comprobante>
+
+    @hookimpl(wrapper=True)
+    def pytest_runtest_call(item: Item) -> Generator[None]:
+        xfailed = item.stash.get(xfailed_key, None)
+        if xfailed is None:
+            item.stash[xfailed_key] = xfailed = evaluate_xfail_marks(item)
+    
+        if xfailed and not item.config.option.runxfail and not xfailed.run:
+            raise xfail.Exception("[NOTRUN] " + xfailed.reason, pytrace=False)
+    
+        try:
+>           return (yield)
+                    ^^^^^
+
+..\..\AppData\Local\Programs\Python\Python313\Lib\site-packages\_pytest\skipping.py:268: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+hook_name = 'pytest_runtest_call'
+hook_impls = [<HookImpl plugin_name='threadexception', plugin=<module '_pytest.threadexception' from 'C:\\Users\\orlan\\AppData\\Lo...e=None>>, <HookImpl plugin_name='logging-plugin', plugin=<_pytest.logging.LoggingPlugin object at 0x00000281071BB770>>]
+caller_kwargs = {'item': <Function test_cp_cu04_044_pago_bloquea_recordatorios_y_entrega_comprobante>}
+firstresult = False
+
+    def _multicall(
+        hook_name: str,
+        hook_impls: Sequence[HookImpl],
+        caller_kwargs: Mapping[str, object],
+        firstresult: bool,
+    ) -> object | list[object]:
+        """Execute a call into multiple python functions/methods and return the
+        result(s).
+    
+        ``caller_kwargs`` comes from HookCaller.__call__().
+        """
+        __tracebackhide__ = True
+        results: list[object] = []
+        exception = None
+        teardowns: list[Teardown] = []
+        try:  # run impl and wrapper setup functions in a loop
+            for hook_impl in reversed(hook_impls):
+                try:
+                    args = [caller_kwargs[argname] for argname in hook_impl.argnames]
+                    if hook_impl.kwargnames:
+                        kwargs = {
+                            argname: caller_kwargs[argname]
+                            for argname in hook_impl.kwargnames
+                            if argname in caller_kwargs
+                        } or None
+                    else:
+                        kwargs = None
+                except KeyError as e:
+                    raise HookCallError(
+                        f"hook call must provide argument {e.args[0]!r}"
+                    ) from e
+    
+                if hook_impl.hookwrapper:
+                    function_gen = run_old_style_hookwrapper(
+                        hook_impl, hook_name, args, kwargs
+                    )
+    
+                    next(function_gen)  # first yield
+                    teardowns.append(function_gen)
+    
+                elif hook_impl.wrapper:
+                    if kwargs is None:
+                        res = hook_impl.function(*args)
+                    else:
+                        res = hook_impl.function(*args, **kwargs)
+                    # If this cast is not valid, a type error is raised below,
+                    # which is the desired response.
+                    if TYPE_CHECKING:
+                        function_gen = cast(Generator[None, object, object], res)
+                    else:
+                        function_gen = res
+                    try:
+                        next(function_gen)  # first yield
+                    except StopIteration:
+                        _raise_wrapfail(function_gen, "did not yield")
+                    teardowns.append(function_gen)
+                else:
+                    if kwargs is None:
+>                       res = hook_impl.function(*args)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+..\..\AppData\Local\Programs\Python\Python313\Lib\site-packages\pluggy\_execution.py:147: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+item = <Function test_cp_cu04_044_pago_bloquea_recordatorios_y_entrega_comprobante>
+
+    def pytest_runtest_call(item: Item) -> None:
+        _update_current_test_var(item, "call")
+        try:
+            del sys.last_type
+            del sys.last_value
+            del sys.last_traceback
+            if sys.version_info >= (3, 12, 0):
+                del sys.last_exc  # type:ignore[attr-defined]
+        except AttributeError:
+            pass
+        try:
+>           item.runtest()
+
+..\..\AppData\Local\Programs\Python\Python313\Lib\site-packages\_pytest\runner.py:184: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <Function test_cp_cu04_044_pago_bloquea_recordatorios_y_entrega_comprobante>
+
+    def runtest(self) -> None:
+        """Execute the underlying test function."""
+>       self.ihook.pytest_pyfunc_call(pyfuncitem=self)
+
+..\..\AppData\Local\Programs\Python\Python313\Lib\site-packages\_pytest\python.py:1798: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <HookCaller 'pytest_pyfunc_call'>
+kwargs = {'pyfuncitem': <Function test_cp_cu04_044_pago_bloquea_recordatorios_y_entrega_comprobante>}
+
+    def __call__(self, **kwargs: object) -> Any:
+        """Call the hook.
+    
+        Only accepts keyword arguments, which should match the hook
+        specification.
+    
+        Returns the result(s) of calling all registered plugins, see
+        :ref:`calling`.
+        """
+        assert not self.is_historic(), (
+            "Cannot directly call a historic hook - use call_historic instead."
+        )
+        call_kwargs = self._apply_defaults(kwargs)
+        self._verify_all_args_are_provided(call_kwargs)
+        firstresult = self.spec.opts.get("firstresult", False) if self.spec else False
+        # Copy because plugins may register other plugins during iteration (#438).
+>       return self._hookexec(
+            self.name, self._hookimpls.copy(), call_kwargs, firstresult
+        )
+
+..\..\AppData\Local\Programs\Python\Python313\Lib\site-packages\pluggy\_caller.py:197: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <_pytest.config.PytestPluginManager object at 0x0000028106F6CAD0>
+hook_name = 'pytest_pyfunc_call'
+methods = [<HookImpl plugin_name='python', plugin=<module '_pytest.python' from 'C:\\Users\\orlan\\AppData\\Local\\Programs\\Python\\Python313\\Lib\\site-packages\\_pytest\\python.py'>>]
+kwargs = {'pyfuncitem': <Function test_cp_cu04_044_pago_bloquea_recordatorios_y_entrega_comprobante>}
+firstresult = True
+
+    def _hookexec(
+        self,
+        hook_name: str,
+        methods: Sequence[HookImpl],
+        kwargs: Mapping[str, object],
+        firstresult: bool,
+    ) -> object | list[object]:
+        # called from all hookcaller instances.
+        # enable_tracing will set its own wrapping function at self._inner_hookexec
+>       return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+..\..\AppData\Local\Programs\Python\Python313\Lib\site-packages\pluggy\_manager.py:183: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+hook_name = 'pytest_pyfunc_call'
+hook_impls = [<HookImpl plugin_name='python', plugin=<module '_pytest.python' from 'C:\\Users\\orlan\\AppData\\Local\\Programs\\Python\\Python313\\Lib\\site-packages\\_pytest\\python.py'>>]
+caller_kwargs = {'pyfuncitem': <Function test_cp_cu04_044_pago_bloquea_recordatorios_y_entrega_comprobante>}
+firstresult = True
+
+    def _multicall(
+        hook_name: str,
+        hook_impls: Sequence[HookImpl],
+        caller_kwargs: Mapping[str, object],
+        firstresult: bool,
+    ) -> object | list[object]:
+        """Execute a call into multiple python functions/methods and return the
+        result(s).
+    
+        ``caller_kwargs`` comes from HookCaller.__call__().
+        """
+        __tracebackhide__ = True
+        results: list[object] = []
+        exception = None
+        teardowns: list[Teardown] = []
+        try:  # run impl and wrapper setup functions in a loop
+            for hook_impl in reversed(hook_impls):
+                try:
+                    args = [caller_kwargs[argname] for argname in hook_impl.argnames]
+                    if hook_impl.kwargnames:
+                        kwargs = {
+                            argname: caller_kwargs[argname]
+                            for argname in hook_impl.kwargnames
+                            if argname in caller_kwargs
+                        } or None
+                    else:
+                        kwargs = None
+                except KeyError as e:
+                    raise HookCallError(
+                        f"hook call must provide argument {e.args[0]!r}"
+                    ) from e
+    
+                if hook_impl.hookwrapper:
+                    function_gen = run_old_style_hookwrapper(
+                        hook_impl, hook_name, args, kwargs
+                    )
+    
+                    next(function_gen)  # first yield
+                    teardowns.append(function_gen)
+    
+                elif hook_impl.wrapper:
+                    if kwargs is None:
+                        res = hook_impl.function(*args)
+                    else:
+                        res = hook_impl.function(*args, **kwargs)
+                    # If this cast is not valid, a type error is raised below,
+                    # which is the desired response.
+                    if TYPE_CHECKING:
+                        function_gen = cast(Generator[None, object, object], res)
+                    else:
+                        function_gen = res
+                    try:
+                        next(function_gen)  # first yield
+                    except StopIteration:
+                        _raise_wrapfail(function_gen, "did not yield")
+                    teardowns.append(function_gen)
+                else:
+                    if kwargs is None:
+                        res = hook_impl.function(*args)
+                    else:
+                        res = hook_impl.function(*args, **kwargs)
+                    if res is not None:
+                        results.append(res)
+                        if firstresult:  # halt further impl calls
+                            break
+        except BaseException as exc:
+            exception = exc
+        finally:
+            if firstresult:  # first result hooks return a single value
+                result = results[0] if results else None
+            else:
+                result = results
+    
+            # run all wrapper post-yield blocks
+            for teardown in reversed(teardowns):
+                try:
+                    if exception is not None:
+                        try:
+                            teardown.throw(exception)
+                        except RuntimeError as re:
+                            # StopIteration from generator causes RuntimeError
+                            # even for coroutine usage - see #544
+                            if (
+                                isinstance(exception, StopIteration)
+                                and re.__cause__ is exception
+                            ):
+                                teardown.close()
+                                continue
+                            else:
+                                raise
+                    else:
+                        teardown.send(result)
+                    # Following is unreachable for a well behaved hook wrapper.
+                    # Try to force finalizers otherwise postponed till GC action.
+                    # Note: close() may raise if generator handles GeneratorExit.
+                    teardown.close()
+                except StopIteration as si:
+                    result = si.value
+                    exception = None
+                    continue
+                except BaseException as e:
+                    exception = e
+                    continue
+                _raise_wrapfail(teardown, "has second yield")
+    
+        if exception is not None:
+>           raise exception
+
+..\..\AppData\Local\Programs\Python\Python313\Lib\site-packages\pluggy\_execution.py:195: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+hook_name = 'pytest_pyfunc_call'
+hook_impls = [<HookImpl plugin_name='python', plugin=<module '_pytest.python' from 'C:\\Users\\orlan\\AppData\\Local\\Programs\\Python\\Python313\\Lib\\site-packages\\_pytest\\python.py'>>]
+caller_kwargs = {'pyfuncitem': <Function test_cp_cu04_044_pago_bloquea_recordatorios_y_entrega_comprobante>}
+firstresult = True
+
+    def _multicall(
+        hook_name: str,
+        hook_impls: Sequence[HookImpl],
+        caller_kwargs: Mapping[str, object],
+        firstresult: bool,
+    ) -> object | list[object]:
+        """Execute a call into multiple python functions/methods and return the
+        result(s).
+    
+        ``caller_kwargs`` comes from HookCaller.__call__().
+        """
+        __tracebackhide__ = True
+        results: list[object] = []
+        exception = None
+        teardowns: list[Teardown] = []
+        try:  # run impl and wrapper setup functions in a loop
+            for hook_impl in reversed(hook_impls):
+                try:
+                    args = [caller_kwargs[argname] for argname in hook_impl.argnames]
+                    if hook_impl.kwargnames:
+                        kwargs = {
+                            argname: caller_kwargs[argname]
+                            for argname in hook_impl.kwargnames
+                            if argname in caller_kwargs
+                        } or None
+                    else:
+                        kwargs = None
+                except KeyError as e:
+                    raise HookCallError(
+                        f"hook call must provide argument {e.args[0]!r}"
+                    ) from e
+    
+                if hook_impl.hookwrapper:
+                    function_gen = run_old_style_hookwrapper(
+                        hook_impl, hook_name, args, kwargs
+                    )
+    
+                    next(function_gen)  # first yield
+                    teardowns.append(function_gen)
+    
+                elif hook_impl.wrapper:
+                    if kwargs is None:
+                        res = hook_impl.function(*args)
+                    else:
+                        res = hook_impl.function(*args, **kwargs)
+                    # If this cast is not valid, a type error is raised below,
+                    # which is the desired response.
+                    if TYPE_CHECKING:
+                        function_gen = cast(Generator[None, object, object], res)
+                    else:
+                        function_gen = res
+                    try:
+                        next(function_gen)  # first yield
+                    except StopIteration:
+                        _raise_wrapfail(function_gen, "did not yield")
+                    teardowns.append(function_gen)
+                else:
+                    if kwargs is None:
+>                       res = hook_impl.function(*args)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+..\..\AppData\Local\Programs\Python\Python313\Lib\site-packages\pluggy\_execution.py:147: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+pyfuncitem = <Function test_cp_cu04_044_pago_bloquea_recordatorios_y_entrega_comprobante>
+
+    @hookimpl(trylast=True)
+    def pytest_pyfunc_call(pyfuncitem: Function) -> object | None:
+        testfunction = pyfuncitem.obj
+        if is_async_function(testfunction):
+            async_fail(pyfuncitem.nodeid)
+        funcargs = pyfuncitem.funcargs
+        testargs = {arg: funcargs[arg] for arg in pyfuncitem._fixtureinfo.argnames}
+>       result = testfunction(**testargs)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^
+
+..\..\AppData\Local\Programs\Python\Python313\Lib\site-packages\_pytest\python.py:187: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    @pytest.mark.aceptacion
+    def test_cp_cu04_044_pago_bloquea_recordatorios_y_entrega_comprobante():
+        """CP-CU04-044 | RF17/RF18/RF22 | Aceptación: aviso provisional y comprobante."""
+        sistema = nuevos_sistema()
+        registrar_cliente(sistema)
+>       credito = preparar_credito(sistema)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\acceptance\test_cu04_aceptacion.py:45: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+sistema = Sistema(reloj=<src.infrastructure.reloj.RelojFijo object at 0x0000028107A57770>, config=Configuracion(tope_monto=Decim...0000028107B427B0>, controlador_pago=<src.application.controladores.ControladorPagarCuota object at 0x0000028107B42900>)
+documento = '1000000001', monto = Decimal('1000000'), plazo = 12
+ingreso = Decimal('1000000')
+
+    def preparar_credito(
+        sistema,
+        *,
+        documento: str = "1000000001",
+        monto: Decimal = D("1000000"),
+        plazo: int = 12,
+        ingreso: Decimal = D("1000000"),
+    ) -> Credito:
+        """Flujo CU01 → CU02 → CU03 → desembolso [SOPORTE] para llegar a CU04."""
+>       registrar_cliente(sistema, documento, ingreso=ingreso)
+
+tests\support.py:236: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+sistema = Sistema(reloj=<src.infrastructure.reloj.RelojFijo object at 0x0000028107A57770>, config=Configuracion(tope_monto=Decim...0000028107B427B0>, controlador_pago=<src.application.controladores.ControladorPagarCuota object at 0x0000028107B42900>)
+documento = '1000000001', ingreso = Decimal('1000000'), zona = 'NORTE'
+historial_positivo = False, codigo = '654321'
+
+    def registrar_cliente(
+        sistema,
+        documento: str = "1000000001",
+        *,
+        ingreso: Decimal = D("1000000"),
+        zona: str = "NORTE",
+        historial_positivo: bool = False,
+        codigo: str | None = None,
+    ) -> Cliente:
+        datos = datos_registro(documento, ingreso=ingreso, zona=zona)
+        sistema.controlador_registro.solicitar_codigo(
+            datos.celular, datos.correo, datos.autorizacion_datos
+        )
+        codigo = codigo or sistema.otp.codigo_actual
+        sistema.controlador_registro.verificar_codigo(datos.celular, codigo)
+>       cliente = sistema.controlador_registro.registrar(datos, imagenes_ok(), codigo)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\support.py:115: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <src.application.controladores.ControladorRegistrarCliente object at 0x0000028107B42510>
+datos = DatosRegistroCliente(numero_documento='1000000001', nombre_completo='Ana Pérez', celular='3001234567', correo='ana@example.com', ingreso_mensual=Decimal('1000000'), zona='NORTE', autorizacion_datos=True, version_politica='1.0')
+imagenes = ImagenesKYC(frente=b'frente-frente-frente-frente-frente-frente-frente-frente-frente-frente-frente-frente-frente-frente...lfie-selfie-selfie-selfie-selfie-selfie-selfie-selfie-selfie-selfie-selfie-selfie-selfie-selfie-selfie-selfie-selfie-')
+codigo = '654321'
+
+    def registrar(self, datos, imagenes, codigo: str):
+>       return self.servicio.registrar(datos, imagenes, codigo)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+src\application\controladores.py:29: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <src.application.servicio_registro.ServicioRegistroCliente object at 0x0000028107B417F0>
+datos = DatosRegistroCliente(numero_documento='1000000001', nombre_completo='Ana Pérez', celular='3001234567', correo='ana@example.com', ingreso_mensual=Decimal('1000000'), zona='NORTE', autorizacion_datos=True, version_politica='1.0')
+imagenes = ImagenesKYC(frente=b'frente-frente-frente-frente-frente-frente-frente-frente-frente-frente-frente-frente-frente-frente...lfie-selfie-selfie-selfie-selfie-selfie-selfie-selfie-selfie-selfie-selfie-selfie-selfie-selfie-selfie-selfie-selfie-')
+codigo = '654321'
+
+    def registrar(
+        self,
+        datos: DatosRegistroCliente,
+        imagenes: ImagenesKYC,
+        codigo: str,
+    ) -> Cliente:
+        if not datos.autorizacion_datos:
+            raise AutorizacionRequerida(
+                "Debe aceptar la autorización de tratamiento de datos"
+            )
+        if not self.otp.validar(datos.celular, codigo):
+            raise OtpInvalido("Código OTP inválido o expirado")
+    
+        existente = self.repositorio.buscar_por_documento(
+            datos.numero_documento
+        )
+        if existente is not None:
+            if existente.esta_validado():
+>               raise DocumentoDuplicado(
+                    "El documento ya está registrado y validado"
+                )
+E               src.domain.errores.DocumentoDuplicado: El documento ya está registrado y validado
+
+src\application\servicio_registro.py:90: DocumentoDuplicado
+- generated xml file: C:\Users\orlan\Desktop\Proyecto_Final_Ingesof-evidencia-a12ac4e\cp-cu04-044.xml -
+=========================== short test summary info ===========================
+FAILED tests/acceptance/test_cu04_aceptacion.py::test_cp_cu04_044_pago_bloquea_recordatorios_y_entrega_comprobante - src.domain.errores.DocumentoDuplicado: El documento ya está registrado y validado
+============================== 1 failed in 0.74s ==============================
+
+PYTEST_EXIT_CODE=1

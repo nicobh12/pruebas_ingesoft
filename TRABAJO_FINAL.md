@@ -40,7 +40,7 @@ Demostrar, con artefactos verificables, que los cuatro casos de uso seleccionado
 1. Están trazados a RF y RNF del consolidado.
 2. Tienen un diseño GRASP justificado y consistente con el código.
 3. Fueron probados antes de ser construidos.
-4. Se implementaron sin dependencias externas y sin modificar las pruebas para hacerlas pasar.
+4. Se implementaron sin dependencias externas contra la suite escrita antes de construir; la corrección posterior autorizada de `183c9ba` se registra por separado y no cambia las aserciones.
 5. Se validaron con resultados reproducibles y limitaciones declaradas.
 
 ### 2.3 Alcance
@@ -410,6 +410,8 @@ Los fragmentos anteriores son extractos; el código completo está en `src/`. No
 ```powershell
 python -m pytest -q
 python tools/verificar_congelamiento.py
+python tools/verificar_suite_historica.py
+python -m unittest discover -s tools/tests -v
 python tools/medir_rendimiento.py
 ```
 
@@ -453,7 +455,15 @@ El congelamiento se materializó con:
 - Commit `03c4fd4` que contiene solo `tests/`.
 - `tests/FROZEN.sha256` con 27 archivos.
 - `tests/.gitattributes` con `* -text` para evitar cambios por CRLF.
-- `tools/verificar_congelamiento.py` para recalcular y comparar hashes.
+- `tools/verificar_congelamiento.py` compara modificados, eliminados y
+  agregados con el manifiesto vigente.
+- `tools/verificar_suite_historica.py` compara con el congelamiento original
+  de `03c4fd4`, separa la corrección documentada en `183c9ba` de cambios nuevos
+  y recupera las referencias directamente desde Git.
+- `tools/congelar_pruebas.py` requiere `--update-current` para reemplazar el
+  manifiesto vigente; no sobrescribe la referencia original.
+- Las verificaciones independientes están en `tools/tests/`, fuera de la
+  suite histórica.
 
 La suite se ejecutó en rojo antes de existir `src/`, con `ModuleNotFoundError: No module named 'src'`; ese fue el estado esperado de la Fase 2.
 
@@ -840,8 +850,17 @@ debe volver a registrar un documento que ya crea un helper.
 # Ejecutar toda la suite
 python -m pytest -q
 
-# Verificar que tests/ no cambió
+# Verificar el manifiesto vigente
 python tools/verificar_congelamiento.py
+
+# Comparar con el congelamiento original y reconocer 183c9ba
+python tools/verificar_suite_historica.py
+
+# Probar las herramientas sin modificar la suite histórica
+python -m unittest discover -s tools/tests -v
+
+# Solo para aceptar deliberadamente una nueva referencia vigente
+python tools/congelar_pruebas.py --update-current
 
 # Medir percentiles
 python tools/medir_rendimiento.py

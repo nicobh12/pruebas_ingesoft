@@ -1,0 +1,42 @@
+REPORTE DE REPRODUCCION POSTERIOR - NO ES REGISTRO ORIGINAL
+
+Estado reproducido: a12ac4e51c24832b2d15aa746a5774dc415da961 (worktree detached).
+Entorno: Windows; Python 3.13.2; pytest 9.2.0.
+Toda salida y traza adjunta fue generada en esta reproduccion posterior.
+
+RESULTADOS
+- Suite completa: 125 casos; 2 fallos; 123 aprobados; 2.75s; exit code 1.
+- CP-CU04-044 individual: 1 fallo, duracion registrada por pytest de 0.74s; exit code 1.
+- CP-CU04-045 individual: 1 fallo, duracion registrada por pytest de 0.76s; exit code 1.
+- XML JUnit valido: suite-completa.xml, cp-cu04-044.xml y cp-cu04-045.xml.
+
+CP-CU04-044 - bloqueo de recordatorios y comprobante
+- Esperado: preparar el credito y registrar el pago; pago EN_CONCILIACION, comprobante producido y lista de recordatorios vacia (aserciones de tests/acceptance/test_cu04_aceptacion.py, despues de la preparacion).
+- Obtenido: DocumentoDuplicado; las aserciones del caso no se alcanzan.
+- Interrupcion exacta: test_cu04_aceptacion.py:45 llama preparar_credito; tests/support.py:236 registra de nuevo el cliente; tests/support.py:115 envia el segundo registro al controlador; src/application/servicio_registro.py:90 lanza DocumentoDuplicado.
+- Causa inmediata: el test registra cliente antes de llamar preparar_credito, que ya registra el documento por defecto 1000000001.
+- Causa raiz: preparacion redundante en el caso de aceptacion, no una falla del flujo de pago.
+- Atribucion: docs/05_bitacora_agente.md, seccion 6, atribuye al agente haber escrito la preparacion redundante sin considerar el contrato del helper.
+
+CP-CU04-045 - persistencia y trazabilidad del pago rechazado
+- Esperado: preparar credito, registrar y rechazar el pago; pago persistido, estado RECHAZADO, codigo SOP-ACEPTA-01 y cuota ATRASADA (aserciones posteriores a la preparacion en el mismo archivo).
+- Obtenido: DocumentoDuplicado; no se crea ni rechaza pago y las aserciones no se alcanzan.
+- Interrupcion exacta: test_cu04_aceptacion.py:68 llama preparar_credito; tests/support.py:236 repite el registro; tests/support.py:115 delega el alta; src/application/servicio_registro.py:90 lanza DocumentoDuplicado.
+- Causa inmediata y raiz: la misma configuracion de altas duplicadas, independiente en esta segunda prueba.
+- Atribucion: la bitacora documenta el mismo error de preparacion atribuible al agente.
+
+POR QUE PRODUCCION DEBE RECHAZAR EL DOCUMENTO DUPLICADO
+ServicioRegistroCliente comprueba si el documento ya corresponde a un cliente validado y lanza DocumentoDuplicado (src/application/servicio_registro.py:84-92). CP-CU01-013 afirma esa regla explicitamente y espera DocumentoDuplicado (tests/component/test_cu01_registro_componente.py:147-154). Hacer idempotente este alta para que pasara la preparacion defectuosa de CU04 contradiria esa regla de negocio.
+
+CORRECCION Y COMPARACION POSTERIOR
+- Correccion historica documentada en 183c9ba: eliminar la llamada redundante registrar_cliente(sistema) de CP-CU04-044 y CP-CU04-045, quitar el import sobrante y regenerar el manifiesto; las aserciones no cambiaron (docs/03_reporte_fase3.md, seccion 4.3).
+- Resultado posterior documentado: 125 passed (docs/03_reporte_fase3.md, secciones 4.3-5). No se repitio aqui esa ejecucion.
+- Comparacion solicitada: suite vigente auditada, dato proporcionado por el usuario, 125 passed in 10.46s. No se repitio aqui; es una referencia de comparacion, no un log generado en esta tarea.
+- Diferencia en esta reproduccion de a12ac4e: 2 fallos de preparacion y 123 aprobadas; luego de la correccion historica y en la validacion vigente reportada, 125 aprobadas.
+
+ARCHIVOS DE EVIDENCIA
+- suite-completa.txt: salida completa de pytest para la suite.
+- suite-completa.xml: reporte JUnit de la suite completa.
+- cp-cu04-044.txt / cp-cu04-045.txt: trazas individuales con --full-trace.
+- cp-cu04-044.xml / cp-cu04-045.xml: reportes JUnit individuales.
+- entorno.txt / comandos.txt / estado-final.txt: entorno, invocaciones y verificacion del worktree.

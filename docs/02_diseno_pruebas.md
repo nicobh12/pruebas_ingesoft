@@ -189,21 +189,30 @@ cambian la responsabilidad de Creator.
 1. Se crea el repositorio Git y se hace un commit **solo con `tests/`**.
 2. `tests/FROZEN.sha256` contiene el SHA-256 de cada archivo de prueba, de
    `conftest.py`, `support.py`, la matriz CSV y los criterios de aceptación.
-3. La Fase 3 no modifica `tests/`. Cualquier cambio se registra como
-   `[VALIDAR]` y se justifica en el informe.
-4. `tools/verificar_congelamiento.py` recalcula y compara los hashes.
-5. El commit de congelamiento y el manifiesto se citan en el informe final.
+3. La primera iteración de construcción mantuvo `tests/` intacto. En
+   `183c9ba` se corrigió la preparación redundante de CP-CU04-044/045 y se
+   regeneró el manifiesto; las aserciones se mantuvieron.
+4. `tools/verificar_congelamiento.py` comprueba modificados, eliminados y
+   agregados respecto al manifiesto vigente.
+5. `tools/verificar_suite_historica.py` compara con el manifiesto original de
+   `03c4fd4`, reconoce los cambios que coinciden con `183c9ba` y separa cambios
+   posteriores nuevos.
+6. `tools/congelar_pruebas.py` no escribe por defecto. La opción
+   `--update-current` reemplaza explícitamente solo el manifiesto vigente; el
+   original se recupera directamente desde Git.
 
 **Estado real al cierre de Fase 2:** commit `03c4fd4`, 27 archivos en el
-manifiesto, `python tools/verificar_congelamiento.py` → `Congelamiento intacto.`
-y `python -m pytest -q` → error de colección `ModuleNotFoundError: No module
-named 'src'`, porque `src/` aún no existe. Es el rojo esperado.
+manifiesto, verificación sin diferencias en ese estado, y `python -m pytest -q`
+→ error de colección `ModuleNotFoundError: No module named 'src'`, porque
+`src/` aún no existe. Es el rojo esperado.
 
 Comandos previstos:
 
 ```powershell
 python -m pytest -q
 python tools/verificar_congelamiento.py
+python tools/verificar_suite_historica.py
+python -m unittest discover -s tools/tests -v
 ```
 
 ## 9. Criterios de entrada y salida
@@ -211,9 +220,10 @@ python tools/verificar_congelamiento.py
 **Entrada a Fase 3:** 125 IDs únicos, 0 IDs duplicados, manifiesto generado,
 commit de congelamiento, suite roja por imports (no por sintaxis).
 
-**Salida de Fase 4:** 125 casos ejecutados; 0 fallos; 0 modificaciones a
-`tests/`; hashes intactos; reporte con duración y percentiles; hallazgos
-externos documentados.
+**Salida de Fase 4:** 125 casos ejecutados; 0 fallos; suite coincidente con el
+manifiesto vigente posterior a la corrección documentada en `183c9ba`;
+verificación histórica sin cambios nuevos respecto a ese commit; reporte con
+duración y percentiles; hallazgos externos documentados.
 
 ## 10. Cobertura de requerimientos
 

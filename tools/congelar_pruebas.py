@@ -1,44 +1,61 @@
-"""Genera tests/FROZEN.sha256 con los hashes de la suite congelada.
+"""Crea o actualiza explícitamente el manifiesto vigente de la suite.
 
 Uso:
-    python tools/congelar_pruebas.py
+    python tools/congelar_pruebas.py --update-current
+
+El congelamiento original se conserva en Git en el commit 03c4fd4; este
+comando solo puede escribir tests/FROZEN.sha256 en el checkout actual.
 """
 
 from __future__ import annotations
 
-import hashlib
+import argparse
 from pathlib import Path
 
+from congelamiento import (
+    crear_contenido_manifiesto,
+    inventariar_suite,
+    escribir_manifiesto,
+)
+
 RAIZ = Path(__file__).resolve().parents[1]
-TESTS = RAIZ / "tests"
-MANIFIESTO = TESTS / "FROZEN.sha256"
-EXCLUIDOS = {"FROZEN.sha256"}
+MANIFIESTO = RAIZ / "tests" / "FROZEN.sha256"
 
 
-def sha256(archivo: Path) -> str:
-    digest = hashlib.sha256()
-    with archivo.open("rb") as manejador:
-        for bloque in iter(lambda: manejador.read(1024 * 1024), b""):
-            digest.update(bloque)
-    return digest.hexdigest()
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--update-current",
+        action="store_true",
+        help="escribe/reemplaza explícitamente solo tests/FROZEN.sha256 vigente",
+    )
+    args = parser.parse_args(argv)
 
+    if not args.update_current:
+        print(
+            "No se modificó ningún archivo. Para crear o reemplazar "
+            "explícitamente el manifiesto vigente, use --update-current."
+        )
+        return 2
 
-def main() -> None:
-    archivos = [
-        archivo
-        for archivo in TESTS.rglob("*")
-        if archivo.is_file()
-        and "__pycache__" not in archivo.parts
-        and archivo.name not in EXCLUIDOS
-    ]
-    archivos.sort(key=lambda archivo: archivo.relative_to(RAIZ).as_posix())
-    lineas = [
-        f"{sha256(archivo)}  {archivo.relative_to(RAIZ).as_posix()}"
-        for archivo in archivos
-    ]
-    MANIFIESTO.write_text("\n".join(lineas) + "\n", encoding="utf-8")
-    print(f"{len(lineas)} archivos congelados en {MANIFIESTO.relative_to(RAIZ)}")
+    try:
+        inventario = inventariar_suite(RAIZ)
+        contenido = crear_contenido_manifiesto(inventario)
+        escribir_manifiesto(MANIFIESTO, contenido, actualizar=True)
+    except OSError as error:
+        print(f"No se pudo escribir el manifiesto vigente: {error}")
+        return 2
+
+    print(
+        f"Manifiesto vigente actualizado: {len(inventario)} archivos en "
+        f"{MANIFIESTO.relative_to(RAIZ)}."
+    )
+    print(
+        "El congelamiento original no se modificó; se recupera desde "
+        "03c4fd4 con Git."
+    )
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

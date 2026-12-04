@@ -1,48 +1,53 @@
-"""Verifica que los archivos de tests/ no hayan cambiado desde el congelamiento."""
+"""Compara la suite actual con tests/FROZEN.sha256 vigente."""
 
 from __future__ import annotations
 
-import hashlib
 from pathlib import Path
 
+from congelamiento import (
+    analizar_manifiesto,
+    comparar_inventarios,
+    inventariar_suite,
+)
+
 RAIZ = Path(__file__).resolve().parents[1]
-TESTS = RAIZ / "tests"
-MANIFIESTO = TESTS / "FROZEN.sha256"
-
-
-def sha256(archivo: Path) -> str:
-    digest = hashlib.sha256()
-    with archivo.open("rb") as manejador:
-        for bloque in iter(lambda: manejador.read(1024 * 1024), b""):
-            digest.update(bloque)
-    return digest.hexdigest()
+MANIFIESTO = RAIZ / "tests" / "FROZEN.sha256"
 
 
 def main() -> int:
-    if not MANIFIESTO.exists():
+    if not MANIFIESTO.is_file():
         print("No existe tests/FROZEN.sha256")
         return 2
 
-    errores = 0
-    for linea in MANIFIESTO.read_text(encoding="utf-8").splitlines():
-        if not linea.strip():
-            continue
-        esperado, ruta = linea.split("  ", 1)
-        archivo = RAIZ / ruta
-        if not archivo.exists():
-            print(f"FALTA  {ruta}")
-            errores += 1
-            continue
-        actual = sha256(archivo)
-        if actual != esperado:
-            print(f"CAMBIO {ruta}")
-            errores += 1
+    try:
+        esperado = analizar_manifiesto(MANIFIESTO.read_text(encoding="utf-8"))
+        actual = inventariar_suite(RAIZ)
+    except (OSError, UnicodeError, ValueError) as error:
+        print(f"No se pudo verificar el manifiesto vigente: {error}")
+        return 2
 
-    if errores:
-        print(f"{errores} archivo(s) alterado(s) o faltante(s).")
+    diferencias = comparar_inventarios(esperado, actual)
+    total = sum(len(rutas) for rutas in diferencias.values())
+    for estado, etiqueta in (
+        ("modificados", "MODIFICADOS"),
+        ("eliminados", "ELIMINADOS"),
+        ("agregados", "AGREGADOS"),
+    ):
+        rutas = diferencias[estado]
+        print(f"{etiqueta} ({len(rutas)}):")
+        for ruta in rutas:
+            print(f"  {ruta}")
+
+    if total:
+        print(
+            f"Suite distinta del manifiesto vigente: {total} "
+            "diferencia(s)."
+        )
         return 1
 
-    print("Congelamiento intacto.")
+    print(
+        f"Integridad vigente verificada: {len(esperado)} archivos coinciden."
+    )
     return 0
 
 

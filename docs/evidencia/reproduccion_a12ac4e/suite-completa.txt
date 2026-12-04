@@ -1,0 +1,115 @@
+[REPRODUCCION POSTERIOR DE ESTADO HISTORICO; NO ES REGISTRO ORIGINAL]
+[Commit de codigo: a12ac4e51c24832b2d15aa746a5774dc415da961]
+[SUITE COMPLETA]
+
+..FF.................................................................... [ 57%]
+.....................................................                    [100%]
+================================== FAILURES ===================================
+______ test_cp_cu04_044_pago_bloquea_recordatorios_y_entrega_comprobante ______
+
+    @pytest.mark.aceptacion
+    def test_cp_cu04_044_pago_bloquea_recordatorios_y_entrega_comprobante():
+        """CP-CU04-044 | RF17/RF18/RF22 | Aceptación: aviso provisional y comprobante."""
+        sistema = nuevos_sistema()
+        registrar_cliente(sistema)
+>       credito = preparar_credito(sistema)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\acceptance\test_cu04_aceptacion.py:45: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\support.py:236: in preparar_credito
+    registrar_cliente(sistema, documento, ingreso=ingreso)
+tests\support.py:115: in registrar_cliente
+    cliente = sistema.controlador_registro.registrar(datos, imagenes_ok(), codigo)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\application\controladores.py:29: in registrar
+    return self.servicio.registrar(datos, imagenes, codigo)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <src.application.servicio_registro.ServicioRegistroCliente object at 0x000002A8E519E490>
+datos = DatosRegistroCliente(numero_documento='1000000001', nombre_completo='Ana Pérez', celular='3001234567', correo='ana@example.com', ingreso_mensual=Decimal('1000000'), zona='NORTE', autorizacion_datos=True, version_politica='1.0')
+imagenes = ImagenesKYC(frente=b'frente-frente-frente-frente-frente-frente-frente-frente-frente-frente-frente-frente-frente-frente...lfie-selfie-selfie-selfie-selfie-selfie-selfie-selfie-selfie-selfie-selfie-selfie-selfie-selfie-selfie-selfie-selfie-')
+codigo = '654321'
+
+    def registrar(
+        self,
+        datos: DatosRegistroCliente,
+        imagenes: ImagenesKYC,
+        codigo: str,
+    ) -> Cliente:
+        if not datos.autorizacion_datos:
+            raise AutorizacionRequerida(
+                "Debe aceptar la autorización de tratamiento de datos"
+            )
+        if not self.otp.validar(datos.celular, codigo):
+            raise OtpInvalido("Código OTP inválido o expirado")
+    
+        existente = self.repositorio.buscar_por_documento(
+            datos.numero_documento
+        )
+        if existente is not None:
+            if existente.esta_validado():
+>               raise DocumentoDuplicado(
+                    "El documento ya está registrado y validado"
+                )
+E               src.domain.errores.DocumentoDuplicado: El documento ya está registrado y validado
+
+src\application\servicio_registro.py:90: DocumentoDuplicado
+_________ test_cp_cu04_045_pago_rechazado_no_se_pierde_y_es_trazable __________
+
+    @pytest.mark.aceptacion
+    def test_cp_cu04_045_pago_rechazado_no_se_pierde_y_es_trazable():
+        """CP-CU04-045 | RF25/RF26 | Aceptación: rechazo reversible y trazable."""
+        sistema = nuevos_sistema()
+        registrar_cliente(sistema)
+>       credito = preparar_credito(sistema)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\acceptance\test_cu04_aceptacion.py:68: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\support.py:236: in preparar_credito
+    registrar_cliente(sistema, documento, ingreso=ingreso)
+tests\support.py:115: in registrar_cliente
+    cliente = sistema.controlador_registro.registrar(datos, imagenes_ok(), codigo)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\application\controladores.py:29: in registrar
+    return self.servicio.registrar(datos, imagenes, codigo)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <src.application.servicio_registro.ServicioRegistroCliente object at 0x000002A8E5AA0050>
+datos = DatosRegistroCliente(numero_documento='1000000001', nombre_completo='Ana Pérez', celular='3001234567', correo='ana@example.com', ingreso_mensual=Decimal('1000000'), zona='NORTE', autorizacion_datos=True, version_politica='1.0')
+imagenes = ImagenesKYC(frente=b'frente-frente-frente-frente-frente-frente-frente-frente-frente-frente-frente-frente-frente-frente...lfie-selfie-selfie-selfie-selfie-selfie-selfie-selfie-selfie-selfie-selfie-selfie-selfie-selfie-selfie-selfie-selfie-')
+codigo = '654321'
+
+    def registrar(
+        self,
+        datos: DatosRegistroCliente,
+        imagenes: ImagenesKYC,
+        codigo: str,
+    ) -> Cliente:
+        if not datos.autorizacion_datos:
+            raise AutorizacionRequerida(
+                "Debe aceptar la autorización de tratamiento de datos"
+            )
+        if not self.otp.validar(datos.celular, codigo):
+            raise OtpInvalido("Código OTP inválido o expirado")
+    
+        existente = self.repositorio.buscar_por_documento(
+            datos.numero_documento
+        )
+        if existente is not None:
+            if existente.esta_validado():
+>               raise DocumentoDuplicado(
+                    "El documento ya está registrado y validado"
+                )
+E               src.domain.errores.DocumentoDuplicado: El documento ya está registrado y validado
+
+src\application\servicio_registro.py:90: DocumentoDuplicado
+=========================== short test summary info ===========================
+FAILED tests/acceptance/test_cu04_aceptacion.py::test_cp_cu04_044_pago_bloquea_recordatorios_y_entrega_comprobante
+FAILED tests/acceptance/test_cu04_aceptacion.py::test_cp_cu04_045_pago_rechazado_no_se_pierde_y_es_trazable
+2 failed, 123 passed in 2.75s
+
+PYTEST_EXIT_CODE=1

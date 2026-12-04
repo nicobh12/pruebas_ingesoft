@@ -132,3 +132,35 @@ RNF04, RNF06 y parte de RNF09 requieren evidencia externa; RNF07 sigue marcado
 - Percentiles de rendimiento medidos y reportados.
 - Hallazgos externos documentados.
 - Insumos listos para la Fase 5 (`TRABAJO_FINAL.md`).
+
+## 8. Reproducción histórica posterior de `a12ac4e`
+
+El 3 de diciembre de 2026 se volvió a ejecutar el estado de primera
+implementación en un worktree detached de `a12ac4e`, fuera de la rama
+principal. Estos archivos son **reproducciones posteriores**, no registros
+originales de la construcción.
+
+Entorno de la reproducción: Windows, Python 3.13.2 y pytest 9.2.0. La suite
+completa obtuvo **123 aprobadas y 2 fallidas en 2.75 s**. Los dos fallos fueron
+CP-CU04-044 y CP-CU04-045; ambas reproducciones individuales volvieron a
+producir `DocumentoDuplicado` durante la preparación, antes de alcanzar las
+aserciones de pago.
+
+La evidencia íntegra está preservada en
+[`evidencia/reproduccion_a12ac4e/`](evidencia/reproduccion_a12ac4e/):
+
+- [Reporte de reproducción](evidencia/reproduccion_a12ac4e/reporte_reproduccion.txt)
+- [Salida de suite completa](evidencia/reproduccion_a12ac4e/suite-completa.txt)
+  y [JUnit de suite completa](evidencia/reproduccion_a12ac4e/suite-completa.xml)
+- [Traza completa CP-CU04-044](evidencia/reproduccion_a12ac4e/cp-cu04-044.txt)
+  y [JUnit individual](evidencia/reproduccion_a12ac4e/cp-cu04-044.xml)
+- [Traza completa CP-CU04-045](evidencia/reproduccion_a12ac4e/cp-cu04-045.txt)
+  y [JUnit individual](evidencia/reproduccion_a12ac4e/cp-cu04-045.xml)
+- [Entorno](evidencia/reproduccion_a12ac4e/entorno.txt),
+  [comandos](evidencia/reproduccion_a12ac4e/comandos.txt) y
+  [estado final](evidencia/reproduccion_a12ac4e/estado-final.txt)
+
+La corrección posterior de `183c9ba` retiró la preparación redundante de ambas
+pruebas y mantuvo sus aserciones; el reporte de Fase 3 registra después
+125/125. Esa suite corregida es distinta de la suite reproducida aquí en
+`a12ac4e`.

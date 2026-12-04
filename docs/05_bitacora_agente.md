@@ -84,3 +84,20 @@ relajaron aserciones.
 contra dobles mínimos antes de congelar; añadir una comprobación automática de
 fixtures duplicados; y separar en la revisión las pruebas que preparan datos de
 las que verifican el flujo.
+
+## 7. Cierre de la fase A — correcciones posteriores
+
+Estas correcciones se realizaron después de la construcción y validación
+originales. Las aprobaciones indicadas son aprobaciones humanas recibidas en la
+conversación; esta bitácora sigue siendo un resumen, no una transcripción.
+
+| Corrección | Instrucción y aprobación humana | Resultado |
+|---|---|---|
+| **01 — Preservación de estados** | El usuario pidió preservar `03c4fd4`, `a12ac4e`, `183c9ba` y `3b45f08` mediante referencias Git locales y un registro recuperable. El plan fue aprobado. | Se crearon cuatro etiquetas locales `audit/estados/...` y el registro `docs/registro_estados_historicos.md`. No se reescribieron ni publicaron commits. |
+| **02 — Congelamiento** | El usuario pidió separar la comprobación vigente de la comparación histórica, detectar modificaciones/eliminaciones/agregados, reconocer `183c9ba`, evitar sobrescritura silenciosa y añadir pruebas independientes fuera de `tests/`. El plan fue aprobado. | Se actualizaron las herramientas, la documentación y `tools/tests/`. Siete verificaciones independientes pasan; el chequeo actual informa 27 coincidencias y el histórico reconoce la modificación de aceptación y la regeneración histórica del manifiesto, sin cambios nuevos. No se modificó `tests/` ni se regeneró su manifiesto. |
+| **03 — Reproducción histórica** | El usuario pidió reproducir `a12ac4e` en un worktree independiente, conservar trazas y JUnit, y no alterar rama ni historial. El plan fue aprobado. Tras detectar rutas locales y valores ficticios de fixtures, el usuario autorizó por separado copiar la evidencia íntegra. | En el worktree detached, pytest obtuvo 123 aprobadas y 2 fallidas; ambas fallaron con `DocumentoDuplicado` durante la preparación. Se conservaron salidas, trazas individuales y JUnit, identificados como reproducciones posteriores, en `docs/evidencia/reproduccion_a12ac4e/`. |
+
+La suite corregida y el estado auditado posterior reportan 125 pruebas
+aprobadas; estos resultados no se atribuyen a la reproducción de `a12ac4e`.
+La evidencia y el resumen están enlazados desde `docs/04_validacion.md`,
+sección 8. El worktree histórico se mantiene separado y no se elimina.

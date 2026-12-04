@@ -31,7 +31,10 @@
 - Commit de congelamiento: `03c4fd4` (solo `tests/`).
 
 En la Fase 2 la suite estaba deliberadamente en rojo: `src/` todavía no existía.
-Ese fue el estado esperado. La Fase 3 construyó el código sin modificar `tests/`.
+Ese fue el estado esperado. La primera iteración de la Fase 3 construyó el
+código sin modificar `tests/`; después se corrigió la preparación redundante
+de CP-CU04-044/045 en `183c9ba`, sin cambiar sus aserciones. El registro
+histórico distingue la suite original de la corregida.
 
 ## Contenido de la Fase 3
 
@@ -75,7 +78,15 @@ Comandos:
 ```powershell
 python -m pytest -q
 python tools/verificar_congelamiento.py
+python tools/verificar_suite_historica.py
+python -m unittest discover -s tools/tests -v
 ```
+
+`verificar_congelamiento.py` comprueba el manifiesto vigente; `verificar_suite_historica.py`
+compara con el commit original `03c4fd4` y reconoce por separado el estado
+corregido de `183c9ba`. Para actualizar deliberadamente solo el manifiesto
+vigente, use `python tools/congelar_pruebas.py --update-current`. El manifiesto
+original se recupera desde Git y no se sobrescribe con ese comando.
 
 ## Diagramas
 

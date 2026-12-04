@@ -1,0 +1,8 @@
+Reproduccion posterior de estado historico; no es log original.
+Commit esperado: a12ac4e51c24832b2d15aa746a5774dc415da961
+Commit real: a12ac4e51c24832b2d15aa746a5774dc415da961
+Rama: (detached HEAD)
+Python executable: C:\Users\orlan\AppData\Local\Programs\Python\Python313\python.exe
+Python version: 3.13.2 (tags/v3.13.2:4f8bb39, Feb  4 2025, 15:23:48) [MSC v.1942 64 bit (AMD64)]
+Fecha de captura: 2026-12-03T21:07:13.161028-05:00
+Pytest version: pytest 9.2.0
