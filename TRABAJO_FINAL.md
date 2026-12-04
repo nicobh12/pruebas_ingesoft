@@ -19,11 +19,11 @@
 | Casos de uso | CU01 Registrar cliente, CU02 Solicitar crédito, CU03 Evaluar solicitud, CU04 Pagar cuota |
 | Enfoque | Arquitectura en capas con puertos y adaptadores, dominio puro y pruebas automatizadas con pytest |
 | Código | `src/domain`, `src/application`, `src/infrastructure`; solo biblioteca estándar de Python |
-| Pruebas | 125 históricas congeladas antes de construir; 7 regresiones post-construcción para RF09 |
-| Resultado | 132/132 pruebas actuales en verde; V(G) verificada; rendimiento medido en entorno académico |
+| Pruebas | 125 históricas congeladas antes de construir; 29 escenarios post-construcción |
+| Resultado | 154/154 pruebas actuales en verde; V(G) verificada; rendimiento medido en entorno académico |
 | Repositorio | Commits `03c4fd4` (congelamiento), `a12ac4e` (construcción), `183c9ba` (corrección de aceptación), `6fb93a0` (validación) |
 
-**Resumen.** El trabajo implementa la cadena de originación y cobro de un microcrédito: registrar y validar al cliente, solicitar el crédito con reglas de cupo, evaluar el riesgo con listas restrictivas y centrales, y registrar, conciliar y reversar pagos. La construcción se guió por pruebas escritas antes del código —30 % de la rúbrica— y por una aplicación explícita de GRASP. El resultado es un backend determinista, sin dependencias externas, con 26/26 RF y 11/11 RNF cubiertos por diseño, y con las salvedades de los requerimientos que exigen evidencia externa.
+**Resumen.** El trabajo implementa la cadena de originación y cobro de un microcrédito: registrar y validar al cliente, solicitar el crédito con reglas de cupo, evaluar el riesgo con listas restrictivas y centrales, y registrar, conciliar y reversar pagos. La construcción se guió por pruebas escritas antes del código —30 % de la rúbrica— y por una aplicación explícita de GRASP. El resultado es un backend determinista, sin dependencias externas. La matriz consolidada diferencia requisitos especificados y trazados, evidencia comprobada total o parcialmente y puntos pendientes de validación; una asociación en una matriz no se considera por sí sola prueba de cumplimiento.
 
 ---
 
@@ -53,7 +53,7 @@ Demostrar, con artefactos verificables, que los cuatro casos de uso seleccionado
 
 | Fase | Entregable | Criterio de cierre |
 |---|---|---|
-| 0. Selección | CU01–CU04 justificados | Cadena originación→cobro y cobertura 26/26 RF, 11/11 RNF |
+| 0. Selección | CU01–CU04 justificados | Cadena originación→cobro trazada a RF/RNF; la cobertura comprobada se evalúa por separado |
 | 1. Especificación y diseño | `docs/01_diseno_grasp.md` | DSS, clases, GRASP y trazabilidad; diagramas renderizados |
 | 2. Pruebas antes de construir | `docs/02_diseno_pruebas.md`, `tests/`, `tests/FROZEN.sha256` | 125 IDs únicos, suite roja por imports, manifiesto y commit solo de `tests/` |
 | 3. Construcción | `src/` | Código solo stdlib; pruebas sin modificar salvo corrección aprobada y justificada |
@@ -85,14 +85,14 @@ flowchart LR
     SOP --> CU04[CU04 Pagar cuota]
 ```
 
-La cadena permite demostrar:
+La cadena organiza la evidencia de:
 
 - Un punto de entrada con KYC, OTP y consentimiento (CU01).
 - La originación con reglas de cupo, simulación y borradores (CU02).
 - La decisión de riesgo con listas, centrales, scoring y notificación (CU03).
 - El cobro con conciliación, comprobante, reversión, mora y escalamiento (CU04).
 
-La cobertura resultante es 26/26 RF y 11/11 RNF, con las salvedades de RNF02, RNF04, RNF06 y RNF09, que no se pueden demostrar solo con pytest.
+La matriz documenta asociaciones para los 26 RF y 11 RNF; esto no significa que todos estén comprobados. RNF02, RNF04, RNF06 y RNF09 incluyen evidencia parcial, simulada o externa que no se demuestra únicamente con pytest. La matriz consolidada [`docs/trazabilidad_consolidada.csv`](docs/trazabilidad_consolidada.csv) distingue esos estados y conserva referencias a la matriz histórica y a la complementaria post-construcción.
 
 ### 3.2 Resumen de los casos de uso
 
@@ -524,28 +524,30 @@ escenario:
 
 | Operación | Requerimiento | Escenario | Muestras | Umbral | CP |
 |---|---|---|---:|---:|---|
-| Evaluar solicitud | RNF03, RNF01 | 500 evaluaciones/hora sin pérdida, p95 < 30 s | 500 | 30 s | CP-CU03-030 |
+| Evaluar solicitud | RNF03, RNF01 | 500 evaluaciones en una ejecución; sin resultado perdido y p95 local < 30 s | 500 | 30 s | CP-CU03-030 |
 | Consultar “Mi crédito” | RNF07 | Consultas por cédula, p95 < 3 s | 200 | 3 s | CP-CU04-040 |
 | Registrar pago | RNF07 | Registros de pago, p95 < 3 s | 200 | 3 s | CP-CU04-041 |
-| Generar comprobante | RNF10 | Comprobantes generados y enviados, p95 < 30 s | 200 | 30 s | CP-CU04-042 |
+| Generar comprobante | RNF10 | 200 comprobantes generados en el adaptador de prueba; p95 local <30 s | 200 | 30 s | CP-CU04-042 |
 
 El percentil se calcula ordenando las muestras y tomando el índice
 `round(0,95 × n) − 1`, no el promedio. Las pruebas son de **carga** (carga máxima
 esperada), no de **esfuerzo**: no se llevó el sistema al punto de falla porque el
-consolidado no define un umbral de esfuerzo. La mezcla 55/25/15/5 y la hora
-sostenida quedan como perfil operacional `[VALIDAR]` para una prueba de
-producción; aquí se mide la ráfaga y la latencia, no la capacidad de una hora
-completa.
+consolidado no define un umbral de esfuerzo. La prueba ejecuta 500 evaluaciones
+secuenciales en una ejecución; no demuestra throughput sostenido de 500 por
+hora ni disponibilidad. La mezcla 55/25/15/5 queda como perfil operacional
+`[VALIDAR]` para una prueba de producción; aquí se mide la latencia en memoria.
 
 ### 6.7 Plan de pruebas de usuario
 
-Los criterios se acordaron antes de construir y están congelados en
-`tests/acceptance/criterios_aceptacion.md`. Las sesiones con personas no se
-ejecutaron en esta entrega; el contrato observable sí quedó automatizado.
+Los criterios quedaron documentados antes de construir y están congelados en
+`tests/acceptance/criterios_aceptacion.md`; no se encontró evidencia
+independiente de acuerdo formal o aprobación. Las sesiones con personas no se
+ejecutaron en esta entrega; solo algunos contratos observables del backend se
+automatizaron.
 
 | Etapa | Participantes | Criterio medible | Evidencia o estado |
 |---|---|---|---|
-| Alfa CU01 | 3 asesores; 5 altas simuladas en total | ≥ 4 de 5 altas sin ayuda y explican la autorización de datos | Planificado; no ejecutado |
+| Alfa CU01 | 3 asesores; 5 altas simuladas (el criterio congelado no precisa si en total o por asesor) | ≥ 4 de 5 altas sin ayuda y explican la autorización de datos | Planificado; no ejecutado |
 | Aceptación CU02 | 10 clientes | 9/10 terminan sin ayuda en < 10 min y 9/10 identifican cuota y total `[VALIDAR]` | Contrato automatizado en CP-CU02-035; sesión pendiente |
 | Negocio CU03 | Riesgo | Acepta 600 y la fórmula como parámetros `[VALIDAR]`; el rechazo por listas no revela el detalle | Revisión documental; no ejecutada |
 | Beta/aceptación CU04 | 20 tiendas aliadas durante un mes; 10 cajeras en sesión | Ningún pago se pierde; cajera < 2 min; conciliación en T+1; 9/10 cajeras sin ayuda | Contrato automatizado en CP-CU04-043 a 045; sesión pendiente |
@@ -595,7 +597,7 @@ congelada que no se reproduce con el commit declarado.
 | Unidad | CP-CU03-001 a 018 | Rango y monotonía del scoring; cotas 0/1000; listas; timeout; 599/600/1000; invariantes de `Evaluacion`; motivo obligatorio. |
 | Componente | CP-CU03-019 a 027 | Rechazo por listas sin central; timeout a revisión manual; aprobación persistida y notificada; motivo en bitácora; reintento de notificación; evento inmutable; orden listas→central; precondición `ENVIADA`; <30 s. |
 | Sistema | CP-CU03-028 a 029 | Aprobación completa; timeout sin evaluación automática. |
-| Rendimiento | CP-CU03-030 | 500 evaluaciones/hora sin pérdida y p95 <30 s. |
+| Rendimiento | CP-CU03-030 | 500 evaluaciones secuenciales en una ejecución; resultados y p95 local <30 s. No demuestra una hora sostenida. |
 
 **V(G):** `EvaluadorRiesgo.decidir` = 4.  
 **Criterio de aceptación:** toda decisión queda persistida antes de notificar; un rechazo siempre tiene motivo; una coincidencia en listas no consulta centrales.
@@ -648,7 +650,22 @@ congelada que no se reproduce con el commit declarado.
 | RF23 | CP-CU04-010, 020, 034 |
 | RF24 | CP-CU04-021, 035 |
 | RF25 | CP-CU04-017, 018, 029 a 031, 038, 045 |
-| RF26 | CP-CU04-032, 039, 045 |
+| RF26 | CP-CU04-032, 039 |
+
+Esta tabla reproduce la trazabilidad de la suite histórica para consulta. La
+matriz consolidada [`docs/trazabilidad_consolidada.csv`](docs/trazabilidad_consolidada.csv)
+incluye también las ampliaciones post-construcción y corrige la asociación de
+CP-CU04-045: esa prueba verifica rechazo y trazabilidad (RF25), no escalación
+por conciliación tardía (RF26). CP-CU04-032 y CP-CU04-039 son las pruebas
+asociadas a RF26; comprueban un avance de un día calendario y no resuelven si
+el plazo debe computarse en días hábiles ni cómo tratar festivos.
+
+La matriz histórica congelada
+[`tests/trazabilidad/matriz_cp.csv`](tests/trazabilidad/matriz_cp.csv) y la
+matriz complementaria
+[`docs/trazabilidad_ampliaciones_post_build.csv`](docs/trazabilidad_ampliaciones_post_build.csv)
+se conservan sin cambios. La consolidada las presenta conjuntamente, sin
+atribuir a las pruebas históricas una intención retrospectiva no documentada.
 
 ### 8.2 Requerimientos no funcionales
 
@@ -661,8 +678,8 @@ congelada que no se reproduce con el commit declarado.
 | RNF05 | CP-CU03-024 |
 | RNF06 | Verificación documental/CI |
 | RNF07 | CP-CU04-040, 041 |
-| RNF08 | CP-CU01-010, 014 |
-| RNF09 | CP-CU02-028, 029 (parcial) |
+| RNF08 | CP-CU01-010, 014; CP-POST-008/009 (parcial, post-construcción) |
+| RNF09 | CP-CU02-028/029; CP-POST-025/026 (solo borrador backend; no acredita offline 24 h) |
 | RNF10 | CP-CU04-023, 042, 044 |
 | RNF11 | CP-CU03-024; CP-CU04-032 |
 
@@ -737,18 +754,23 @@ centavo).
 
 ### 9.4 Cobertura
 
-- **RF:** 26/26 con casos automatizados.
-- **RNF:** 11/11 cubiertos por diseño.
-- **Salvedades externas:** RNF02 (cifrado real), RNF04 (dispositivo Android), RNF06 (proceso de CI) y RNF09 (persistencia local) requieren evidencia externa o parcial.
-- **RNF07:** umbral `[VALIDAR]`; se midió p95 en el entorno académico.
+- **RF:** 26/26 con casos de prueba trazados; la existencia de casos no implica que toda evidencia sea completa.
+- **RNF:** los 11 están trazados a casos y métodos de verificación, pero no todos están validados. La matriz consolidada y [`docs/04_validacion.md`](docs/04_validacion.md) distinguen la evidencia obtenida y sus límites.
+- **Pendientes externos o de validación:** RNF02 (cifrado real), RNF04 (Android 9+/2 GB), RNF05 (retención de cinco años), RNF06 (barrera CI/CD), RNF09 (24 h offline) y RNF11 (almacenamiento append-only durable).
+- **Mediciones locales parciales:** RNF01, RNF03, RNF07 y RNF10. El umbral de RNF07 continúa `[VALIDAR]`; no se midió disponibilidad del 99,5 %.
 
 ### 9.5 Pruebas de usuario
 
 Las sesiones alfa, beta y de aceptación con personas no se ejecutaron en esta
-entrega. El plan y los criterios medibles están en la sección 6.7 y en
-`tests/acceptance/criterios_aceptacion.md`; el contrato observable se automatizó
-en `CP-CU02-035` y `CP-CU04-043` a `CP-CU04-045`. La aceptación humana queda
-como limitación declarada, no como resultado.
+entrega. El plan y los criterios definidos están en la sección 6.7 y en
+`tests/acceptance/criterios_aceptacion.md`; no hay actas de sesión ni aprobación
+de negocio documentada. Las pruebas automatizadas disponibles verifican
+contratos parciales: `CP-CU02-035` comprueba campos de simulación, y
+`CP-CU04-043` mide tiempo de ejecución del controlador, no tiempo de tarea de
+una cajera. `CP-CU04-044/045` comprueban comportamientos de pago. No hay pruebas
+de aceptación automatizadas para CU01 ni CU03; sus flujos tienen pruebas en
+otros niveles. La ausencia no se compensa añadiendo pruebas solo para igualar
+cantidades.
 
 ### 9.6 Hallazgo corregido
 
@@ -771,7 +793,7 @@ En la primera ejecución de la Fase 3 fallaron `CP-CU04-044` y `CP-CU04-045` por
 
 ### 10.1 Conclusiones
 
-1. **La cadena CU01–CU04 cubre el negocio de punta a punta.** Registrar, solicitar, evaluar y pagar permite demostrar 26/26 RF y 11/11 RNF sin inventar requerimientos.
+1. **La cadena CU01–CU04 representa el flujo principal del negocio.** La trazabilidad relaciona los casos con 26 RF y 11 RNF; la matriz consolidada informa qué evidencia los comprueba, los comprueba parcialmente o los deja pendientes, sin equiparar asociación con cumplimiento.
 2. **El orden pruebas-antes-de-código fue verificable.** El commit de congelamiento, el manifiesto de 27 archivos y la suite inicialmente roja demuestran que el código se construyó después.
 3. **GRASP se aplicó con trazabilidad.** Controller, Creator, Information Expert, Polymorphism, Pure Fabrication, Indirection, Protected Variations, Low Coupling y High Cohesion tienen clase, operación y justificación.
 4. **El diseño es determinista y testeable.** Reloj, IDs, KYC, OTP, listas, centrales, notificaciones, comprobantes y eventos se inyectan; no hay red, azar ni estado global.
@@ -825,8 +847,8 @@ debe volver a registrar un documento que ya crea un helper.
 
 - Los umbrales de rendimiento se midieron en memoria y no en infraestructura real.
 - El scoring es una fórmula determinista de apoyo, no un modelo validado estadísticamente.
-- La aceptación humana (9/10 clientes sin ayuda en <10 min; cajera <2 min) no se ejecutó en esta entrega; sólo se automatizó el contrato observable.
-- RNF02, RNF04, RNF06 y RNF09 dependen de evidencia externa.
+- No se ejecutaron sesiones alfa/beta/aceptación ni se obtuvo aprobación de negocio. Los umbrales de 9/10 clientes y cajera <2 min son criterios definidos, no resultados observados.
+- RNF02, RNF04, RNF05, RNF06, RNF09 y RNF11 requieren evidencia externa no obtenida; RNF03 no tiene medición de disponibilidad.
 
 ---
 

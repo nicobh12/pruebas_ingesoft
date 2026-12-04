@@ -134,3 +134,42 @@ retorna 0 con los históricos intactos, el manifiesto histórico sin cambios y
 solo la ampliación autorizada reportada. La comparación Git contra `3b45f08`
 confirma que ningún archivo histórico de `tests/` cambió; el único agregado
 bajo ese directorio está en `tests/post_build/`.
+
+## 9. Cierre de la fase C — correcciones 07–10
+
+Estas cuatro correcciones se realizaron después de la construcción original y
+de los cierres de las fases A y B. Cada plan se presentó y recibió aprobación
+humana antes de modificar los artefactos. Las ampliaciones de pruebas son
+post-construcción: no se atribuyen al diseño histórico anterior a `src/`.
+
+| Corrección | Instrucción y plan aprobado | Intervención, resultado y limitaciones |
+|---|---|---|
+| **07 — Particiones y valores límite** | Completar solo particiones respaldadas por reglas claras en CU01–CU04; reutilizar los límites históricos existentes y no modificar producción si una prueba revelaba un defecto. | Se añadieron 12 escenarios en `tests/post_build/test_equivalence_boundary_gaps.py`: límites de imagen 307199/307200 bytes, OTP a 179/181 s, montos negativos/cero/positivo, puntaje cero y mora a 2/4/6/8 días. Los bordes de 180 s y de la central a 10 s quedaron sin oráculo/interfaz suficiente; los límites históricos 307201 bytes y mora 3/7 se reutilizaron. Se actualizaron `docs/02_diseno_pruebas.md` y la matriz complementaria. Los casos nuevos aprobaron; la suite llegó a 144 pruebas. |
+| **08 — Pruebas de sistema** | Añadir escenarios integrados representativos por CU con controladores y composición real en memoria, evitando duplicar históricos; conservar defectos descubiertos y no modificar producción sin autorización. | Se añadieron 10 escenarios en cuatro archivos `tests/post_build/test_system_cu*_post_build.py` para OTP/KYC, solicitud asistida/borradores, listas/notificación y pago multicuota/conciliación. Se actualizaron diseño y matriz complementaria. Los casos nuevos aprobaron; la regresión obtuvo 154 pruebas. No se crearon servicios externos ni infraestructura productiva. |
+| **09 — Trazabilidad consolidada** | Consolidar RF/RNF y pruebas sin editar `tests/trazabilidad/matriz_cp.csv`, sin inventar asociaciones ni atribuir técnicas históricas retrospectivamente; el plan fue aprobado. | Se creó `docs/trazabilidad_consolidada.csv` con 154 escenarios: 125 históricos y 29 post-construcción. Se mantuvieron sin asociación RF/RNF directa los casos sustentados solo por CU. La asociación de CP-CU04-045 se corrigió a RF25 en la matriz consolidada, no en la histórica; RF26 quedó vinculado a CP-CU04-032/039 con cobertura parcial y días hábiles pendientes. Se documentaron evidencias RNF parciales/simuladas/externas y se enlazaron las matrices desde `README.md` y los documentos vigentes. Se validaron IDs y referencias; no se modificaron pruebas. |
+| **10 — RNF y aceptación** | Precisar evidencia y limitaciones para los 11 RNF y evaluar criterios de aceptación por CU; conservar los archivos históricos de aceptación y no añadir pruebas por simetría. | Se aclaró que el reloj fijo no mide rendimiento; que las mediciones de `time.perf_counter` son locales/en memoria; que throughput horario y disponibilidad 99,5 %, cifrado real, Android, retención, CI, persistencia offline y legibilidad externa no están demostrados; y que el umbral RNF07 sigue `[VALIDAR]`. Se diferenciaron criterios documentados, contratos automatizados y sesiones/aprobaciones no acreditadas. No se añadieron pruebas, infraestructura ni cambios de producción. Se actualizaron `docs/01_diseno_grasp.md`, `docs/02_diseno_pruebas.md`, `docs/04_validacion.md`, `TRABAJO_FINAL.md` y la matriz consolidada. |
+
+### 9.1 Conteos y verificación del cierre
+
+La suite del proyecto queda compuesta por **125 pruebas históricas corregidas**,
+**7 pruebas post-build de RF09**, **12 pruebas post-build de particiones y
+límites** y **10 pruebas post-build de sistema**: **154 pruebas en total**.
+La matriz consolidada contiene **154 escenarios**. Las 125 históricas y sus
+aserciones se preservan; las ampliaciones de las correcciones 07–10 son
+posteriores a la construcción.
+
+Comandos ejecutados para el cierre:
+
+| Comando | Resultado |
+|---|---|
+| `python -m pytest -q` | 154 passed in 3.57s. |
+| `python -m unittest discover -s tools/tests -v` | 13 pruebas independientes aprobadas en 1,186 s. |
+| `python tools/verificar_suite_historica.py --allow-post-build` | Código 0; suite histórica intacta y seis archivos post-build reportados como autorizados. |
+| `git diff --check` | Sin errores. |
+| Comparación Git con `3b45f08` | Sin diferencias en pruebas históricas, `tests/FROZEN.sha256`, matriz histórica ni archivos históricos de aceptación. |
+
+El verificador histórico reconoció por separado los cambios que pertenecen a
+la corrección histórica `183c9ba`; no hubo modificaciones nuevas a los
+históricos ni al manifiesto. La revisión de estado limitó los cambios de esta
+consolidación a los artefactos documentales, matrices y pruebas nuevas
+post-build de las correcciones 07–10. No se publicó ningún cambio remoto.

@@ -6,3 +6,25 @@ CP-POST-RF09-004,CP-CU02-036,test_rf09_elegibilidad_de_cu02_usa_capital_amortiza
 CP-POST-RF09-005,CP-CU02-036,test_rf09_elegibilidad_de_cu02_usa_capital_amortizado[80-permite],CU02,RF09,80% capital amortizado,Permite la nueva solicitud
 CP-POST-RF09-006,CP-CU02-036,test_rf09_elegibilidad_de_cu02_usa_capital_amortizado[80.01-permite],CU02,RF09,80.01% capital amortizado,Permite la nueva solicitud
 CP-POST-RF09-007,CP-CU04-047,test_amortizacion_francesa_registra_abonos_a_capital_desiguales,CU04,RF09,Amortización francesa con principal desigual,Conserva el principal y registra abonos desiguales
+CP-POST-008,CP-POST-008,test_cu01_imagenes_en_o_bajo_limite_se_aceptan[CP-POST-008-307199],CU01,RNF08,Límite inferior 307199 bytes con 1024 bytes por KB,Registro exitoso y KYC invocado
+CP-POST-009,CP-POST-009,test_cu01_imagenes_en_o_bajo_limite_se_aceptan[CP-POST-009-307200],CU01,RNF08,Límite exacto 307200 bytes con 1024 bytes por KB,Registro exitoso y KYC invocado
+CP-POST-010,CP-POST-010,test_cu01_otp_antes_y_despues_de_la_vigencia[CP-POST-010-179-segundos],CU01,CU01 OTP registro,179 segundos,OTP vigente y verificación verdadera
+CP-POST-011,CP-POST-011,test_cu01_otp_antes_y_despues_de_la_vigencia[CP-POST-011-181-segundos],CU01,CU01 OTP registro,181 segundos,OTP expirado y OtpInvalido
+CP-POST-012,CP-POST-012,test_cu02_montos_no_positivos_se_rechazan[CP-POST-012-negativo],CU02,CU02 monto positivo,-0.01,DatosInvalidos y sin solicitud creada
+CP-POST-013,CP-POST-013,test_cu02_montos_no_positivos_se_rechazan[CP-POST-013-cero],CU02,CU02 monto positivo,0,DatosInvalidos y sin solicitud creada
+CP-POST-014,CP-POST-014,test_cu02_un_centavo_positivo_es_valido,CU02,CU02 monto positivo,0.01,Solicitud válida y dentro del cupo
+CP-POST-015,CP-POST-015,test_cu03_puntaje_cero_se_persiste_como_evaluacion_rechazada,CU03,RF02,Puntaje válido 0 bajo umbral configurado 600,Evaluación persistida con puntaje 0 y decisión RECHAZADA
+CP-POST-016,CP-POST-016,test_cu04_particiones_de_mora_entre_umbrales[CP-POST-016-2-dias],CU04,RF06,Partición inferior 2 días de mora,No se genera recordatorio ni cobranza
+CP-POST-017,CP-POST-017,test_cu04_particiones_de_mora_entre_umbrales[CP-POST-017-4-dias],CU04,RF06,Partición intermedia 4 días de mora,Se genera RECORDATORIO
+CP-POST-018,CP-POST-018,test_cu04_particiones_de_mora_entre_umbrales[CP-POST-018-6-dias],CU04,RF06,Partición intermedia 6 días de mora,Se genera RECORDATORIO
+CP-POST-019,CP-POST-019,test_cu04_particiones_de_mora_entre_umbrales[CP-POST-019-8-dias],CU04,RF06,Partición superior 8 días de mora,Se genera COBRANZA
+CP-POST-020,CP-POST-020,test_system_cu01_post_build.py::test_cp_post_020_system_cu01_otp_invalido_no_persiste_cliente,CU01,CU01 extensión OTP inválido,OTP incorrecto en registrar,No persiste cliente ni se invoca KYC
+CP-POST-021,CP-POST-021,test_system_cu01_post_build.py::test_cp_post_021_system_cu01_otp_expirado_no_persiste_cliente,CU01,CU01 extensión OTP expirado,OTP tras 4 minutos,No persiste cliente ni se invoca KYC
+CP-POST-022,CP-POST-022,test_system_cu01_post_build.py::test_cp_post_022_system_cu01_tercer_fallo_kyc_persiste_revision_manual,CU01,RF01,Tercer fallo KYC por controlador,Cliente persistido EN_REVISION_MANUAL con tres eventos KYC_FALLIDO
+CP-POST-023,CP-POST-023,test_system_cu02_post_build.py::test_cp_post_023_system_cu02_modo_asistido_sin_otp_no_crea_solicitud,CU02,RF16,Asesor sin OTP,Sin solicitud persistida ni evento de envío
+CP-POST-024,CP-POST-024,test_system_cu02_post_build.py::test_cp_post_024_system_cu02_modo_asistido_otp_invalido_no_crea_solicitud,CU02,RF16,Asesor con OTP incorrecto,Sin solicitud persistida ni evento de envío
+CP-POST-025,CP-POST-025,test_system_cu02_post_build.py::test_cp_post_025_system_cu02_borrador_se_recupera_antes_de_72_horas,CU02,RF15,Borrador recuperado a las 71 horas,Recupera el mismo borrador en estado BORRADOR
+CP-POST-026,CP-POST-026,test_system_cu02_post_build.py::test_cp_post_026_system_cu02_borrador_expirado_no_se_recupera,CU02,RF15,Borrador tras 73 horas,Controlador no lo recupera
+CP-POST-027,CP-POST-027,test_system_cu03_post_build.py::test_cp_post_027_system_cu03_lista_restrictiva_rechaza_y_notifica_generico,CU03,RF04/RF11,Coincidencia SARLAFT,Rechazo persistido y aviso genérico sin detalle; no consulta central
+CP-POST-028,CP-POST-028,test_system_cu03_post_build.py::test_cp_post_028_system_cu03_fallo_de_notificacion_reintenta_canal_alterno,CU03,RF03,Falla del canal principal,Decisión persistida y reintento exitoso por canal ALTERNO
+CP-POST-029,CP-POST-029,test_system_cu04_post_build.py::test_cp_post_029_system_cu04_pago_multicuota_confirmado_actualiza_saldo,CU04,RF18/RF19/RF21,Pago en efectivo de dos cuotas y conciliación exitosa,Ambas cuotas PAGADA; tercera intacta; saldo actualizado y aviso/evento de confirmación

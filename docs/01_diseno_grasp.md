@@ -17,7 +17,7 @@
 | Alcance de esta fase | Especificación de los CU01–CU04, DSS principal y alternativo, diagrama de clases, aplicación explícita de GRASP y matriz de trazabilidad. |
 | Fuera de alcance | Código de producción, pruebas pytest y resultados de ejecución. Se abordan en las fases 2 a 5. |
 | Casos de uso seleccionados | CU01 Registrar cliente, CU02 Solicitar crédito, CU03 Evaluar solicitud, CU04 Pagar cuota. |
-| Cobertura | 26/26 RF y 11/11 RNF, con el alcance y las salvedades de la sección 8. |
+| Trazabilidad | Los 26 RF y 11 RNF se relacionan con los CU; la evidencia y validación efectiva se califican por separado en la sección 8. |
 | Convenciones | `[VALIDAR]` = decisión pendiente de confirmación con el interesado; `[DISEÑO]` = decisión propia del diseño; `[SOPORTE]` = componente necesario para probar, que no cuenta como caso de uso. |
 | Regla de trabajo | Las pruebas se escribirán y congelarán **antes** de construir el código (Fase 2). La fase 3 solo implementará para hacerlas pasar sin modificarlas. |
 
@@ -1026,10 +1026,10 @@ classDiagram
 | Coincidencia en listas | `EvaluadorRiesgo.decidir` | Coincidencia → rechazo sin consultar central | RF04 |
 | Timeout de central | `EvaluadorRiesgo.decidir` | `central_disponible=False` → revisión manual | RF10 |
 | Motivo de rechazo | `Evaluacion` + `BitacoraAuditoria` | Rechazo sin motivo falla; con motivo queda en bitácora | RF11 |
-| Notificación <30 s | `ServicioEvaluacionSolicitud.evaluar` | Reloj fijo; se registra el instante de decisión y de envío | RF03, RNF01 |
-| Retención 5 años | `BitacoraAuditoria.listar` | Evento con fecha, hora, usuario y resultado; política de retención configurada | RNF05 |
-| Pruebas antes de scoring | Proceso de CI | Verificación documental: el pipeline exige la suite de scoring | RNF06 |
-| Carga 500/h | Arnés de rendimiento | 500 solicitudes/hora con mezcla; percentiles | RNF03 |
+| Notificación <30 s | `ServicioEvaluacionSolicitud.evaluar` | El arnés usa `time.perf_counter`; `RelojFijo` solo controla fechas y no mide duración | RF03, RNF01 |
+| Retención 5 años | `BitacoraAuditoria.listar` | Inspección de fecha, hora, usuario y resultado; la retención requiere política y almacenamiento externos | RNF05 |
+| Pruebas antes de scoring | Proceso de CI | Evidencia requerida: configuración y ejecución de CI que bloquee cambios sin la suite; no está acreditada en este repositorio | RNF06 |
+| Carga 500/h | Arnés de rendimiento | 500 evaluaciones secuenciales en una ejecución; no mide una hora sostenida ni disponibilidad | RNF03 |
 
 **V(G) prevista:** `EvaluadorRiesgo.decidir()` tiene tres decisiones (listas, disponibilidad de central, puntaje) → `V(G) = 3 + 1 = 4`. Caminos: coincidencia; timeout; puntaje insuficiente; aprobación.
 
@@ -1390,25 +1390,28 @@ classDiagram
 | RF25 | Reversión de pago rechazado | CU04 | `ServicioConciliacionPagos.revertir`, `Pago.revertir_cuotas` | Unidad, componente | Cubierto por diseño |
 | RF26 | Escalación por conciliación tardía | CU04 | `ServicioConciliacionPagos.escalar_si_tardio` | Componente | Cubierto por diseño |
 
-**Conteo:** 26 RF cubiertos por el diseño. La implementación y las pruebas de la Fase 2 confirmarán cada fila.
+**Conteo:** los 26 RF tienen responsabilidades y verificaciones propuestas en el diseño. La tabla es trazabilidad de diseño; no prueba por sí sola implementación, ejecución ni aceptación.
 
 ### 8.3 Cobertura de requerimientos no funcionales
 
 | RNF | Resumen | CU | Cómo se atiende | Verificación prevista |
 |---|---|---|---|---|
-| RNF01 | 95 % de decisiones <30 s | CU03 | Notificación y decisión en el mismo flujo; medición con reloj y percentiles. | Prueba de rendimiento p95. |
-| RNF02 | AES-256 en reposo y TLS 1.3 en tránsito | CU01 | Puerto `Cifrador` y adaptador seguro; el servicio no maneja criptografía. | Prueba de componente del adaptador e inspección. `[SIMULADO]` en el entorno académico. |
-| RNF03 | 500 solicitudes/hora, disponibilidad ≥99,5 % | CU03 | Diseño sin estado global; orquestación corta; arnés de carga. | Prueba de carga y esfuerzo. |
-| RNF04 | Android 9+ con 2 GB | CU01, CU04 | Interfaz delgada, DTO pequeños, comprobante legible. | Prueba de aceptación en dispositivos; fuera del backend. |
-| RNF05 | Retención 5 años de listas y auditoría | CU03 | `EventoAuditoria` con fecha, hora, usuario y resultado; política de retención configurable. | Inspección de configuración y consulta de bitácora. |
-| RNF06 | Pruebas antes de desplegar scoring | CU03 | La suite de scoring es requisito de CI; el cambio de fórmula no pasa sin pruebas. | Verificación de proceso/CI. |
-| RNF07 | 95 % de operaciones <3 s | CU04 | Operaciones de pago con índices y DTO; arnés de rendimiento. | Prueba de rendimiento p95. `[VALIDAR]` |
-| RNF08 | Imágenes ≤300 KB | CU01 | `CompresorImagenes` y validación de tamaño antes de KYC. | Prueba de componente. |
-| RNF09 | Persistencia 24 h sin red | CU02 | Borrador y vigencia de 72 h; la persistencia local del dispositivo queda fuera del backend. | Prueba de componente parcial y aceptación móvil. `[VALIDAR]` |
-| RNF10 | Comprobante <30 s y legible | CU04 | Generación y envío inmediato; contenido legible. | Prueba de componente y rendimiento. |
-| RNF11 | Bitácora append-only | CU04 | `EventoAuditoria` inmutable; `BitacoraEnMemoria` sin update/delete. | Prueba unitaria y de componente. |
+| RNF01 | Al menos 95 % de decisiones y notificaciones <30 s | CU03 | La decisión y la notificación recorren el controlador con adaptadores en memoria. | `CP-CU03-030` mide duración local con `time.perf_counter`; `CP-CU03-027` usa reloj fijo y no mide rendimiento. No es evidencia de producción. |
+| RNF02 | AES-256 en reposo y TLS 1.3 en tránsito | CU01 | Puerto `Cifrador`; en el entorno académico se usa `CifradorSimulado`. | `CP-CU01-014` comprueba orden y tamaño, no algoritmo ni cifrado real. Requiere adaptador y entorno de producción para validación. |
+| RNF03 | 500 solicitudes/hora y disponibilidad ≥99,5 % | CU03 | Un arnés procesa 500 evaluaciones en una ejecución. | `CP-CU03-030` comprueba resultados y latencia local; no mide throughput sostenido de una hora ni disponibilidad. |
+| RNF04 | Uso en Android 9+ con 2 GB | CU01, CU04 | Requiere aplicación y dispositivos reales. | No hay evidencia de ejecución en Android; pendiente de verificación externa. |
+| RNF05 | Retención durante 5 años de listas y auditoría | CU03 | Evento con fecha, hora, usuario y resultado en bitácora en memoria. | `CP-CU03-024` comprueba atributos e inmutabilidad del objeto; no demuestra retención efectiva ni política de eliminación. |
+| RNF06 | Ejecutar pruebas de scoring antes de desplegar cambios | CU03 | Requiere una barrera de CI/CD. | No se encontró configuración o registro de CI que pruebe la barrera; pendiente de evidencia externa. |
+| RNF07 | Al menos 95 % de operaciones de pago <3 s | CU04 | Arnés de 200 consultas y 200 registros en memoria. | `CP-CU04-040/041` mide p95 local. El umbral de 3 s continúa `[VALIDAR]`; no implica rendimiento de producción. |
+| RNF08 | Imágenes comprimidas ≤300 KB antes de KYC | CU01 | El servicio valida el tamaño entregado por el compresor. | `CP-CU01-010/014` y `CP-POST-008/009` comprueban límites con dobles; no miden compresión real del dispositivo. |
+| RNF09 | Persistencia local durante 24 h sin conexión | CU02 | El repositorio de pruebas está en memoria; el borrador tiene vigencia de 72 h. | `CP-CU02-028/029` y `CP-POST-025/026` comprueban recuperación/expiración de borrador, no persistencia offline por 24 h. |
+| RNF10 | Comprobante legible generado y enviado <30 s | CU04 | Generador y notificador simulados en memoria. | `CP-CU04-023/042/044` comprueban generación/notificación simulada y latencia local; no demuestran legibilidad visual ni entrega externa. |
+| RNF11 | Bitácora append-only e inmutable | CU03, CU04 | `EventoAuditoria` es inmutable; la bitácora es en memoria. | `CP-CU03-024/CP-CU04-032` comprueban objeto/evento en memoria, no almacenamiento durable ni retención. |
 
-**Conteo:** 11 RNF cubiertos por diseño. RNF02, RNF04, RNF06 y RNF09 no se pueden demostrar solo con pytest; se marcan como verificación externa o parcial.
+El diseño y la matriz vinculan los 11 RNF con casos y verificaciones previstas;
+esa trazabilidad no equivale a validación efectiva. La fuente normativa original
+de los RNF no está disponible en el repositorio. Los estados y el alcance de la
+evidencia obtenida se detallan en [`docs/04_validacion.md`](docs/04_validacion.md).
 
 ---
 
@@ -1443,7 +1446,7 @@ classDiagram
 | Sistema | Controlador + sistema completo en memoria | Flujo de aceptación de punta a punta | `ControladorPagarCuota.registrar_pago` | Todos |
 | Regresión | Que lo anterior siga pasando | Suite completa | `pytest` | Todos |
 | Rendimiento | Percentiles, carga y esfuerzo | Perfil operacional, p95, carga creciente | 500 solicitudes/h, 200 pagos concurrentes | CU03, CU04 |
-| Usuario | Alfa, beta y aceptación | Criterios medibles acordados antes | 9/10 clientes sin ayuda en <10 min | CU01, CU02, CU04 |
+| Usuario | Alfa, beta y aceptación | Criterios documentados; el acuerdo formal no está acreditado | 9/10 clientes sin ayuda en <10 min | CU01, CU02, CU04 |
 | Camino | Cobertura de decisiones | Grafo de flujo, V(G), conjunto básico | `EvaluadorRiesgo.decidir` (V(G)=4) | Todos |
 
 ### 10.2 Estructura de `tests/` y convención de IDs
@@ -1506,7 +1509,7 @@ El perfil operacional de la guía (55 % consultas, 25 % pagos, 15 % solicitudes,
 | Beta | 20 tiendas aliadas | En su entorno, un mes | Medir registro de pagos, comprobante y bloqueo de recordatorios en condiciones reales. |
 | Aceptación | Comercial, riesgo y tesorería | Con datos propios, antes de la entrega | 9/10 clientes terminan la solicitud sin ayuda en <10 min `[VALIDAR]`; ningún pago se pierde; la cajera registra en <2 min; tesorería concilia en T+1. |
 
-Las seis etapas de aceptación (criterios, planear, derivar, ejecutar, negociar, aceptar/rechazar) se documentan en `tests/acceptance/criterios_aceptacion.md` en la Fase 2. Los criterios se acuerdan **antes** de probar.
+Las seis etapas de aceptación (criterios, planear, derivar, ejecutar, negociar, aceptar/rechazar) se documentan en `tests/acceptance/criterios_aceptacion.md` en la Fase 2. Ese archivo conserva criterios y un proceso previsto; no se encontró acta que acredite acuerdo formal, sesiones alfa/beta o aceptación de negocio.
 
 ### 10.6 Plan de prueba del camino
 

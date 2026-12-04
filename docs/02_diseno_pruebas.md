@@ -13,11 +13,14 @@ Diseñar, escribir y congelar los casos de prueba de CU01–CU04 con:
 - niveles de unidad, componente, sistema, rendimiento, aceptación y regresión;
 - datos deterministas y dobles de puertos;
 - análisis de caminos y V(G) para las operaciones críticas;
-- criterios de aceptación acordados antes de construir.
+- criterios de aceptación documentados antes de construir; no se encontró
+  evidencia independiente de aprobación o acuerdo formal.
 
 Quedan fuera de pytest: RNF02 (AES-256/TLS real), RNF04 (dispositivo Android
 9+), RNF06 (gobierno de CI) y la parte de RNF09 dependiente de almacenamiento
 local del dispositivo. Se documentan como verificación externa o parcial.
+La existencia de criterios en el archivo histórico de aceptación no demuestra
+que se hayan realizado sesiones con usuarios ni que exista un acta de aprobación.
 
 ## 2. Estrategia
 
@@ -44,9 +47,28 @@ un cuello obvio, no que producción cumpla con 500 solicitudes/hora reales.
 | CU04 Pagar cuota | 18 | 14 | 7 | 3 | 3 | 45 |
 | **Total** | **62** | **43** | **12** | **4** | **4** | **125** |
 
-La matriz completa, generada desde los docstrings, está en
-`tests/trazabilidad/matriz_cp.csv`. Cada fila contiene ID, CU, nivel, archivo,
-prueba, RF/RNF, técnica, camino V(G), criterio y estado de congelamiento.
+La matriz histórica completa, generada desde los docstrings, está en
+[`tests/trazabilidad/matriz_cp.csv`](../tests/trazabilidad/matriz_cp.csv). Cada
+fila contiene ID, CU, nivel, archivo, prueba, RF/RNF, técnica, camino V(G),
+criterio y estado de congelamiento. La matriz complementaria de ampliaciones
+está en
+[`trazabilidad_ampliaciones_post_build.csv`](trazabilidad_ampliaciones_post_build.csv).
+La vista consolidada y revisada está en
+[`trazabilidad_consolidada.csv`](trazabilidad_consolidada.csv); mantiene intacta
+la matriz histórica y distingue el origen y alcance de cada evidencia.
+
+### Cobertura histórica de sistema
+
+La suite histórica conserva 12 pruebas de sistema (incluidas en las 125
+pruebas originales). Los comportamientos de componente no se cuentan como
+cobertura histórica de sistema.
+
+| CU | Escenario principal histórico | Alternativas históricas de sistema |
+|---|---|---|
+| CU01 | CP-CU01-015: alta validada por controlador. | No hay alternativa histórica en `tests/system/`. |
+| CU02 | CP-CU02-033: simulación y solicitud `ENVIADA`. | CP-CU02-034: bloqueo por crédito activo. |
+| CU03 | CP-CU03-028: aprobación y notificación. | CP-CU03-029: timeout y revisión manual. |
+| CU04 | CP-CU04-033: registro de pago por controlador. | CP-CU04-034 a 039: sin crédito, varios créditos, registro multicuota, confirmación de una cuota, reversión y escalación. |
 
 ## 4. Técnicas por caso de uso
 
@@ -79,8 +101,12 @@ prueba, RF/RNF, técnica, camino V(G), criterio y estado de congelamiento.
 | Tabla de decisión | Listas, disponibilidad de central y umbral. | CP-CU03-008 a 011 |
 | Grafo/V(G) | Cuatro caminos básicos de `EvaluadorRiesgo.decidir`. | CP-CU03-008 a 011 |
 | Caja negra | Rechazo por listas, timeout, aprobación, motivo y auditoría. | CP-CU03-019 a 026 |
-| Tiempo | Decisión + notificación en el mismo instante del reloj fijo. | CP-CU03-027 |
-| Carga | 500 evaluaciones, p95 < 30 s. | CP-CU03-030 |
+| Tiempo | Decisión y notificación reciben marcas iguales del reloj fijo; no es una medición de duración. | CP-CU03-027 |
+| Carga | 500 evaluaciones secuenciales en una ejecución; p95 local <30 s. | CP-CU03-030 |
+
+`CP-CU03-030` mide tiempo de ejecución con `time.perf_counter` en memoria.
+No demuestra throughput sostenido de 500 evaluaciones/hora ni disponibilidad
+del 99,5 %; ver el alcance RNF en [`04_validacion.md`](04_validacion.md).
 
 ### CU04 — Pagar cuota
 
@@ -94,11 +120,74 @@ prueba, RF/RNF, técnica, camino V(G), criterio y estado de congelamiento.
 | Rendimiento | 200 consultas/registros/comprobantes; p95. | CP-CU04-040 a 042 |
 | Aceptación | Flujo de cajera, comprobante, rechazo trazable. | CP-CU04-043 a 045 |
 
+### Ampliaciones post-construcción — corrección 07
+
+Estos escenarios complementan la suite histórica de 125 pruebas; se diseñan
+después de la implementación y viven en
+`tests/post_build/test_equivalence_boundary_gaps.py`. Sus resultados no se
+atribuyen a la prueba antes de construir. La matriz complementaria registra
+los oráculos definidos antes de la ejecución en
+`docs/trazabilidad_ampliaciones_post_build.csv`.
+
+| ID post-build | Requisito / regla | Técnica e entrada | Resultado esperado |
+|---|---|---|---|
+| CP-POST-008/009 | RNF08, compresión ≤300 KB | Valores límite con 1024 bytes por KB: 307199 y 307200 bytes comprimidos. | El registro termina en `VALIDADA` y KYC recibe las imágenes. El caso superior de 307201 bytes se reutiliza de CP-CU01-010. |
+| CP-POST-010/011 | CU01, OTP de registro de 3 minutos | Límite temporal con reloj inyectado: 179 y 181 segundos. | A 179 s el OTP es válido; a 181 s está expirado. |
+| CP-POST-012/013 | CU02, regla de dominio `monto > 0` | Partición inválida: `-0.01` y `0`. | `DatosInvalidos`; no se crea solicitud. |
+| CP-POST-014 | CU02, regla de dominio `monto > 0` | Valor positivo de un centavo (`0.01`), unidad monetaria usada en otros límites documentados. No implica una regla de monto mínimo distinta de `> 0`. | La solicitud se construye y el monto respeta el cupo. |
+| CP-POST-015 | RF02 | Valor límite inferior válido del puntaje: `0`, con umbral de fixture explícito `600`. | La evaluación se persiste con puntaje 0 y decisión `RECHAZADA`. |
+| CP-POST-016–019 | RF06 | Particiones a 2, 4, 6 y 8 días de mora; los límites 3 y 7 se reutilizan de CP-CU04-026/027. | 2 días: sin aviso; 4/6: `RECORDATORIO`; 8: `COBRANZA`. |
+
+**Límites no probados por falta de un oráculo/interfaz suficiente:**
+
+- La documentación dice que el OTP expira en 3 minutos, pero no define si el
+  instante exacto de 180 segundos pertenece a la ventana válida. CP-CU01-009
+  comprueba expiración a los 4 minutos; no se añade una aserción para 180 s.
+- La central documenta respuesta en ≤10 s y timeout sobre ese plazo, pero el
+  puerto solo devuelve un reporte o lanza `TimeoutConsulta`; no expone duración
+  ni recibe reloj. CP-CU03-020 prueba la ruta simulada de excepción, no el
+  tiempo real. No se añaden casos 9/10/11 s ni esperas artificiales.
+
+La regla `monto > 0` se toma de la validación del dominio para CU02; los
+documentos no la identifican como un RF independiente. Estas pruebas no
+establecen una cantidad mínima comercial: `0.01` es un valor positivo de
+referencia.
+
 ## 5. Análisis de caminos y V(G)
 
-Las pruebas se diseñaron con los caminos esperados del RF, no con el código. En
-la Fase 3 se verifica que el código tenga exactamente esas decisiones; en la
-Fase 4 se recalcula V(G) por aristas−nodos+2, regiones y predicados+1.
+La suite histórica se diseñó con los caminos esperados del RF, no con el
+código. Las ampliaciones post-construcción están diferenciadas en la sección
+anterior. En la Fase 3 se verifica que el código tenga exactamente esas
+decisiones; en la Fase 4 se recalcula V(G) por aristas−nodos+2, regiones y
+predicados+1.
+
+### Pruebas de sistema post-construcción — corrección 08
+
+Los siguientes casos amplían el nivel de sistema después de la construcción.
+Ejercitan los controladores y la composición real `crear_sistema` con
+repositorios y adaptadores de prueba en memoria. No alteran ni sustituyen las
+12 pruebas históricas de sistema ni las 125 pruebas históricas.
+
+| ID | CU / requisito | Escenario integrado | Efectos observables esperados |
+|---|---|---|---|
+| CP-POST-020/021 | CU01, extensión OTP | OTP incorrecto y OTP expirado por separado. | No se persiste cliente ni se llama a KYC. |
+| CP-POST-022 | CU01 / RF01 | Tres respuestas negativas KYC por el controlador. | Cliente persistido `EN_REVISION_MANUAL`, 3 intentos y 3 eventos de fallo; sin evento de validación. |
+| CP-POST-023/024 | CU02 / RF16 | Solicitud asistida sin OTP y con OTP inválido. | `OtpInvalido`; no hay solicitud persistida ni evento `SolicitudEnviada`. |
+| CP-POST-025/026 | CU02 / RF15 | Recuperación a 71 h y expiración observada a 73 h. | Se recupera el mismo borrador antes del límite; después no es recuperable. No se afirma que la expiración lo elimine del repositorio. |
+| CP-POST-027 | CU03 / RF04/RF11 | Coincidencia en SARLAFT durante la evaluación. | Rechazo persistido, auditoría con coincidencia, aviso genérico sin detalle y sin consultar central. |
+| CP-POST-028 | CU03 / RF03 | Falla simulada del canal principal de notificación. | Decisión persistida; se observan intentos `PRINCIPAL` y `ALTERNO`, con resultado notificado. |
+| CP-POST-029 | CU04 / RF18/RF19/RF21 | Registro y conciliación exitosa de un pago que cubre dos cuotas. | Pago persistido; cuotas elegidas pasan de `EN_VERIFICACION` a `PAGADA`; la tercera queda intacta; saldo baja y se observan aviso y evento de conciliación. |
+
+El CP-POST-029 envía a conciliación el mismo monto registrado y prueba solo
+los efectos de éxito descritos; no añade oráculos para `monto_conciliado` ni
+para RF26. La suite histórica, las siete ampliaciones RF09 y las ampliaciones
+post-build de las correcciones 07 y 08 se mantienen diferenciadas.
+
+**Ejecución de la corrección 08:** los 10 escenarios nuevos aprobaron; la
+regresión completa obtuvo 154 pruebas aprobadas. El verificador
+`python tools/verificar_suite_historica.py --allow-post-build` confirmó intacta
+la suite histórica y reconoció las seis ampliaciones existentes bajo
+`tests/post_build/`.
 
 | Operación | Predicados | V(G) | Caminos básicos | Casos |
 |---|---:|---:|---|---|
@@ -225,9 +314,12 @@ manifiesto vigente posterior a la corrección documentada en `183c9ba`;
 verificación histórica sin cambios nuevos respecto a ese commit; reporte con
 duración y percentiles; hallazgos externos documentados.
 
-## 10. Cobertura de requerimientos
+## 10. Trazabilidad de requerimientos
 
-| RF/RNF | Casos principales |
+La tabla relaciona requisitos y casos; no afirma que todos los requisitos estén
+validados ni que las verificaciones externas se hayan ejecutado.
+
+| RF/RNF | Casos o evidencia asociada |
 |---|---|
 | RF01 | CP-CU01-002 a 005, 011 a 013 |
 | RF02 | CP-CU03-001 a 007, 010 a 012, 018, 021, 022 |
@@ -254,18 +346,32 @@ duración y percentiles; hallazgos externos documentados.
 | RF23 | CP-CU04-010, 020, 034 |
 | RF24 | CP-CU04-021, 035 |
 | RF25 | CP-CU04-017, 018, 029 a 031, 038, 045 |
-| RF26 | CP-CU04-032, 039, 045 |
+| RF26 | CP-CU04-032, 039 |
 | RNF01 | CP-CU03-027, 030 |
-| RNF02 | CP-CU01-014 + inspección del adaptador |
-| RNF03 | CP-CU03-030 |
-| RNF04 | Verificación manual en Android 9+ |
-| RNF05 | CP-CU03-024 |
-| RNF06 | Verificación documental/CI |
+| RNF02 | CP-CU01-014 (cifrador simulado); inspección de cifrado real pendiente |
+| RNF03 | CP-CU03-030 (500 evaluaciones en un lote; no mide hora sostenida/99,5 %) |
+| RNF04 | Prueba manual Android 9+/2 GB prevista; no ejecutada |
+| RNF05 | CP-CU03-024 (atributos e inmutabilidad del evento; retención no probada) |
+| RNF06 | Barrera de CI requerida; no se encontró workflow ni ejecución |
 | RNF07 | CP-CU04-040, 041 |
-| RNF08 | CP-CU01-010, 014 |
-| RNF09 | CP-CU02-028, 029 (parcial) |
-| RNF10 | CP-CU04-023, 042, 044 |
-| RNF11 | CP-CU03-024; CP-CU04-032 |
+| RNF08 | CP-CU01-010, 014; CP-POST-008/009 (límites con compresor simulado) |
+| RNF09 | CP-CU02-028/029; CP-POST-025/026 (borrador backend, no offline 24 h) |
+| RNF10 | CP-CU04-023, 042, 044 (generación/aviso en memoria; legibilidad externa no probada) |
+| RNF11 | CP-CU03-024; CP-CU04-032 (evento en memoria; durabilidad no probada) |
+
+Este resumen conserva la trazabilidad histórica; la matriz consolidada
+corrige la asociación de CP-CU04-045 a RF25 únicamente y añade las ampliaciones
+post-construcción. RF26 solo se relaciona con CP-CU04-032 y CP-CU04-039, que
+prueban el avance de un día calendario, no la interpretación de día hábil o
+festivos.
+
+Esta tabla expresa relaciones de trazabilidad, no cobertura validada. Para los
+RNF, la matriz consolidada distingue mediciones locales, dobles simulados,
+comprobación parcial y evidencia externa pendiente. En particular, CP-CU03-027
+usa un reloj fijo; CP-CU03-030 mide duraciones de evaluaciones en memoria, pero
+no acredita 500 solicitudes por hora ni disponibilidad del 99,5 %. CP-CU02-028/029
+y CP-POST-025/026 verifican borradores del backend, no persistencia offline por
+24 horas.
 
 ## 11. Riesgos y limitaciones
 
@@ -273,7 +379,7 @@ duración y percentiles; hallazgos externos documentados.
 |---|---|
 | Las pruebas congeladas fijan APIs que pueden necesitar ajustes menores. | El contrato se documenta aquí; cualquier ajuste se marca `[VALIDAR]` y no se hace pasar la prueba cambiándola. |
 | RNF02/RNF04/RNF06 no son demostrables solo con pytest. | Inspección, sesión en dispositivo y verificación de CI en Fase 4. |
-| RNF07 y RNF09 están marcados `[VALIDAR]` en el consolidado. | Se reportan como supuestos y se miden en el entorno académico. |
+| El umbral de 3 s de RNF07 está pendiente de aprobación; RNF09 exige persistencia offline por 24 h. | RNF07 se midió en memoria; las pruebas relacionadas con RNF09 solo cubren vigencia y recuperación del borrador backend, no almacenamiento offline. |
 | Las pruebas de rendimiento en memoria no representan producción. | Se declara el entorno y se reportan p95, no promedios. |
 | El umbral 600 y la fórmula de scoring no son normativos. | Fórmula determinista documentada; pruebas de rango/monotonía, no de verdad legal. |
 | El reloj de calendario no modela festivos. | Solo sábados/domingos; se marca `[VALIDAR]` con tesorería. |

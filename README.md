@@ -6,7 +6,7 @@
 |---|---|---|
 | 0. Selección de casos de uso | Completada y aprobada | CU01 Registrar cliente, CU02 Solicitar crédito, CU03 Evaluar solicitud, CU04 Pagar cuota. |
 | 1. Especificación y diseño GRASP | Completada y aprobada | [`docs/01_diseno_grasp.md`](docs/01_diseno_grasp.md) |
-| 2. Diseño de pruebas y `tests/` congelados | Completada y aprobada | [`docs/02_diseno_pruebas.md`](docs/02_diseno_pruebas.md), `tests/` y `tests/FROZEN.sha256`. |
+| 2. Diseño de pruebas y `tests/` congelados | Completada y aprobada | [`docs/02_diseno_pruebas.md`](docs/02_diseno_pruebas.md), matriz histórica y [`docs/trazabilidad_consolidada.csv`](docs/trazabilidad_consolidada.csv). |
 | 3. Construcción con el agente | Completada; 125/125 en verde | `src/` completo y [`docs/03_reporte_fase3.md`](docs/03_reporte_fase3.md). |
 | 4. Validación | Completada; 125/125 y rendimiento medido | [`docs/04_validacion.md`](docs/04_validacion.md). |
 | 5. Informe final | Completada; pendiente aprobación de entrega | [`TRABAJO_FINAL.md`](TRABAJO_FINAL.md) con las 11 secciones y [`docs/05_bitacora_agente.md`](docs/05_bitacora_agente.md). |
@@ -29,6 +29,10 @@
 - `tests/acceptance/criterios_aceptacion.md` con las seis etapas y los criterios medibles.
 - `tests/FROZEN.sha256` con 27 archivos congelados.
 - Commit de congelamiento: `03c4fd4` (solo `tests/`).
+- La matriz histórica [`tests/trazabilidad/matriz_cp.csv`](tests/trazabilidad/matriz_cp.csv)
+  permanece intacta. La matriz consolidada
+  [`docs/trazabilidad_consolidada.csv`](docs/trazabilidad_consolidada.csv) reúne
+  sus 125 casos y 29 escenarios post-construcción, con estado y alcance de evidencia.
 
 En la Fase 2 la suite estaba deliberadamente en rojo: `src/` todavía no existía.
 Ese fue el estado esperado. La primera iteración de la Fase 3 construyó el
@@ -57,8 +61,8 @@ histórico distingue la suite original de la corregida.
   de los umbrales en el entorno académico en memoria.
 - Recalculo de V(G) por aristas−nodos+2, regiones y predicados+1 para las cinco
   operaciones medidas.
-- Cobertura RF 26/26 y RNF 11/11 con salvedades externas para RNF02, RNF04,
-  RNF06 y RNF09.
+- Trazabilidad de los 26 RF y 11 RNF; el estado de evidencia distingue pruebas,
+  evidencia parcial/simulada, verificaciones externas y pendientes de validación.
 - Detalle en [`docs/04_validacion.md`](docs/04_validacion.md).
 
 ## Contenido de la Fase 5

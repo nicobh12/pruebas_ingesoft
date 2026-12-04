@@ -56,15 +56,15 @@ académica en memoria y no sustituyen una prueba de producción.
 
 | Escenario | p50 | p95 | Máximo | Umbral | Resultado |
 |---|---:|---:|---:|---:|---|
-| 500 evaluaciones (RNF03/RNF01) | 0,02 ms | 0,03 ms | 0,10 ms | 30 s | OK |
+| 500 evaluaciones en un lote (RNF01; comportamiento funcional RNF03) | 0,02 ms | 0,03 ms | 0,10 ms | 30 s por evaluación | OK en memoria |
 | 200 consultas por cédula (RNF07) | 0,78 ms | 1,12 ms | 1,76 ms | 3 s | OK |
 | 200 registros de pago (RNF07) | 0,01 ms | 0,01 ms | 0,05 ms | 3 s | OK |
 | 200 comprobantes (RNF10) | 0,01 ms | 0,01 ms | 0,12 ms | 30 s | OK |
 
 Lectura:
 
-- No hay pérdida de evaluaciones: las 500 solicitudes terminan en `APROBADA` o
-  `RECHAZADA`.
+- En esa ejecución, las 500 evaluaciones terminan en `APROBADA` o `RECHAZADA`.
+  Esto no mide una tasa sostenida de 500 por hora ni disponibilidad.
 - Las 200 consultas devuelven créditos y las 200 operaciones de pago generan su
   comprobante.
 - Los umbrales se cumplen con varios órdenes de magnitud de margen en memoria.
@@ -94,26 +94,52 @@ que cambien los caminos.
 
 | Tipo | Cobertura | Evidencia |
 |---|---|---|
-| RF | 26/26 con casos automatizados | Matriz `tests/trazabilidad/matriz_cp.csv` y suite completa. |
-| RNF | 11/11 cubiertos por diseño; 4 con verificación externa o parcial | Ver detalle abajo. |
+| RF | 26/26 con casos de prueba trazados | La matriz y la suite documentan los casos; la evidencia y sus limitaciones se consultan requisito por requisito. |
+| RNF | 11 especificados y trazados; validación heterogénea y parcial | Ver alcance por requisito abajo. La trazabilidad no equivale a cumplimiento. |
 
-| RNF | Estado en esta fase |
-|---|---|
-| RNF01 | Automatizado: `CP-CU03-027`, `CP-CU03-030`. |
-| RNF02 | Simulado: puerto `Cifrador` y `CP-CU01-014`; el cifrado real requiere inspección del adaptador de producción. |
-| RNF03 | Automatizado en memoria: `CP-CU03-030`. |
-| RNF04 | Pendiente externo: dispositivo Android 9+ con 2 GB. |
-| RNF05 | Parcial: bitácora con fecha, usuario y resultado; la retención de 5 años es política operativa. |
-| RNF06 | Pendiente documental/CI: el pipeline que impide desplegar scoring sin pruebas. |
-| RNF07 | Automatizado con umbral `[VALIDAR]`: `CP-CU04-040`, `CP-CU04-041`. |
-| RNF08 | Automatizado: `CP-CU01-010`, `CP-CU01-014`. |
-| RNF09 | Parcial: borrador y vigencia en backend; persistencia local del dispositivo fuera de alcance. |
-| RNF10 | Automatizado: `CP-CU04-023`, `CP-CU04-042`, `CP-CU04-044`. |
-| RNF11 | Automatizado: `CP-CU03-024`, `CP-CU04-032`. |
+Las descripciones siguientes transcriben el alcance documentado en
+[`01_diseno_grasp.md`](01_diseno_grasp.md); la fuente normativa original no está
+disponible en el repositorio. “Directa” significa una medición/observación en
+el entorno automatizado del proyecto, no evidencia de producción.
 
-**Conclusión de cobertura:** el backend queda validado por pruebas. RNF02,
-RNF04, RNF06 y parte de RNF09 requieren evidencia externa; RNF07 sigue marcado
-`[VALIDAR]` en el consolidado y se reporta con el umbral medido.
+| RNF | Descripción y criterio verificable | Pruebas asociadas | Evidencia realmente obtenida | Alcance y limitaciones | Estado de validación |
+|---|---|---|---|---|---|
+| RNF01 | Al menos 95 % de decisiones y notificaciones en menos de 30 s; criterio medible mediante p95 <30 s. | `CP-CU03-027`, `CP-CU03-030` | `CP-CU03-027` compara dos marcas del `RelojFijo`, ambas en el mismo instante: no mide duración. `CP-CU03-030` usa `time.perf_counter`; el reporte registra p95 0,03 ms para 500 evaluaciones. | Medición local secuencial con sistema y notificador en memoria; no prueba latencia de proveedores ni producción. | Parcial: medición directa local en `CP-CU03-030`; `CP-CU03-027` solo verifica fechas. |
+| RNF02 | AES-256 en reposo y TLS 1.3 en tránsito; verificar algoritmo, configuración y protección efectiva de datos. | `CP-CU01-014` | El caso comprueba compresión → llamada al `CifradorSimulado` → KYC, y el límite de tamaño. | No ejecuta AES-256, TLS ni inspección de tráfico/disco; el doble solo prueba el contrato del puerto. | Simulada; cifrado real pendiente de auditoría en adaptadores y entorno de producción. |
+| RNF03 | 500 solicitudes por hora y disponibilidad ≥99,5 %; verificar throughput, errores/pérdidas y uptime. | `CP-CU03-030` | Una ejecución procesa 500 evaluaciones secuenciales y todas terminan con decisión; también registra latencias locales. | No mide 500/h sostenidas ni 99,5 %. Además, la especificación no define la ventana temporal sobre la que calcular disponibilidad. No hay evidencia de despliegue. | Parcial para el lote funcional; throughput horario y disponibilidad pendientes de criterio y medición. |
+| RNF04 | Uso de la aplicación en Android 9+ con 2 GB; verificar finalización del flujo y ausencia de cierre inesperado en dispositivo. | Ninguna prueba automatizada ni evidencia de sesión en dispositivo encontrada. | El requisito y la sesión manual están descritos como plan. | El repositorio es un backend; no acredita app, dispositivo ni ejecución Android. | Pendiente de evidencia externa. |
+| RNF05 | Retención durante cinco años de listas y registros de auditoría; verificar recuperación durante el periodo y política de retención. | `CP-CU03-024` | Comprueba fecha, usuario y resultado del evento, y que el objeto no admita asignación a su campo congelado. | Evento y bitácora en memoria; no hay almacenamiento durable, política ejecutada ni prueba de retención de cinco años. | Parcial para atributos/inmutabilidad del objeto; retención efectiva pendiente. |
+| RNF06 | La suite de scoring debe aprobar antes de desplegar cambios; verificar una barrera CI/CD que bloquee el despliegue si falla. | No se encontró prueba de CI asociada. | El requisito está descrito, pero no se encontró workflow en `.github/workflows/` ni evidencia de ejecución/gating. | La congelación histórica y la ejecución local de pytest no prueban una barrera de despliegue. | Pendiente de evidencia externa/configuración CI. |
+| RNF07 | Al menos 95 % de consultas y registros de pago en menos de 3 s; verificar p95 por operación. | `CP-CU04-040`, `CP-CU04-041` | El reporte registra p95 de 1,12 ms para 200 consultas y 0,01 ms para 200 registros. | Mediciones directas en memoria, sin red ni base de datos. El umbral de 3 s está marcado `[VALIDAR]` y no consta aprobación. | Parcial en entorno académico; criterio de negocio pendiente de validación y producción no medida. |
+| RNF08 | Imágenes después de compresión ≤300 KB; verificar el tamaño entregado a KYC, incluido el límite. | `CP-CU01-010`, `CP-CU01-014`, `CP-POST-008/009` | Rechazo de imagen mayor al límite; el flujo acepta 307199 y 307200 bytes usando compresor stub. | Verifica control de tamaño con dobles; no prueba ratio/calidad/tiempo de compresión real en dispositivo. | Comprobado en el contrato simulado; compresión real no validada. |
+| RNF09 | Persistencia local de borrador durante 24 h sin conexión; verificar lectura tras desconexión y reinicio durante ese plazo. | `CP-CU02-028/029`, `CP-POST-025/026` (evidencia relacionada, parcial) | Se comprueba recuperación a las 71 h y falta de recuperación a las 73 h en repositorios en memoria. | La expiración/recuperación de un borrador de 72 h no prueba persistencia local offline durante 24 h. No se simula almacenamiento del dispositivo, reinicio ni pérdida de red. | Pendiente de validación del RNF; solo comportamiento relacionado del borrador backend comprobado. |
+| RNF10 | Comprobante legible generado y enviado en menos de 30 s; medir generación/envío y verificar contenido legible en el canal/dispositivo. No se define una rúbrica de “legible”. | `CP-CU04-023`, `CP-CU04-042`, `CP-CU04-044` | Se observa comprobante/aviso en adaptadores de prueba; `CP-CU04-042` comprueba 200 comprobantes generados y reporta p95 0,12 ms. | Generación/notificación simulada en memoria; no hay aserción del contenido/legibilidad visual ni entrega real al cliente. | Parcial: generación y latencia local observadas; criterio de legibilidad y envío externo pendientes. |
+| RNF11 | Bitácora append-only; verificar que eventos no puedan modificarse/eliminarse y permanezcan almacenados. | `CP-CU03-024`, `CP-CU04-032` | Se comprueba evento de auditoría y que un objeto `EventoAuditoria` congelado no admita modificación. | Bitácora en memoria; no prueba borrado del almacenamiento, durabilidad ni retención. | Parcial: inmutabilidad de objeto/evento en memoria; append-only durable pendiente. |
+
+No se declara ningún RNF plenamente validado en un entorno de producción. Los
+umbrales y sesiones indicados como plan o criterio no se presentan como
+aprobaciones, resultados de usuario ni ejecuciones de CI.
+
+### Criterios de aceptación por caso de uso
+
+El archivo histórico [`../tests/acceptance/criterios_aceptacion.md`](../tests/acceptance/criterios_aceptacion.md)
+define criterios y participantes previstos. Se conserva intacto. Sus
+descripciones de “acordar”, “ejecutar” o “firmar” son pasos del proceso y no
+acreditan por sí mismos que ocurrieron.
+
+| CU | Criterios definidos y participantes/métricas | Pruebas automatizadas realmente disponibles | Sesión alfa/beta/aceptación y aprobación |
+|---|---|---|---|
+| CU01 | Alta validada con OTP/KYC/consentimiento; tercer fallo va a revisión manual; imagen ≤300 KB; cifrado; Android 9+/2 GB. Alfa: 3 asesores, 5 altas simuladas y ≥4/5 sin ayuda. El criterio no precisa si las 5 altas son en total o por asesor. | No hay prueba etiquetada como aceptación. `CP-CU01-015`, `CP-CU01-011`, `CP-CU01-010/014` verifican contratos de sistema/componente; RNF02 usa doble y RNF04 no tiene prueba de dispositivo. | No se encontró ejecución, lista de participantes, acta ni aprobación de negocio. Alfa y dispositivo pendientes. |
+| CU02 | Límites de cupo e historial, bloqueo RF09 al <80 %, transparencia de cuota/total/tasa, borrador y OTP asistido. Aceptación: 9/10 clientes sin ayuda en <10 min y 9/10 identifican cuota y total; el umbral lleva `[VALIDAR]`. | `CP-CU02-002/010`, `CP-CU02-017/019`, `CP-CU02-022/023`, `CP-CU02-028/029` verifican reglas; `CP-CU02-035` comprueba campos de simulación. Ninguna mide comprensión o tiempo de uso humano. | No se encontró sesión con clientes, medición, acta ni aprobación del umbral. |
+| CU03 | Riesgo debe aceptar umbral/fórmula como parámetros `[VALIDAR]`; rechazo por listas no debe revelar detalle. No se especifican cantidad de participantes ni formato de acta. | No hay prueba etiquetada como aceptación; `CP-CU03-008/019/025` y `CP-CU03-028/029` verifican listas y flujos automatizados en otros niveles. `CP-CU03-030` es medición local, no sesión de Riesgo. | No se encontró aprobación de Riesgo/profesor ni sesión con usuarios. La regla de negocio continúa pendiente. |
+| CU04 | Consulta/registro, confirmación provisional, bloqueo de recordatorios, pago multicuota, conciliación/reversión, mora y escalación. Beta: 20 tiendas durante un mes; ningún pago perdido, registro de cajera <2 min y conciliación T+1. Aceptación: 9/10 cajeras sin ayuda. | `CP-CU04-023/040-044` comprueban contratos, rendimiento local y aviso; `CP-CU04-043` mide el controlador (<120 s), no tarea humana; `CP-CU04-045` verifica rechazo trazable, no escalación RF26. | No se encontró beta, sesión de cajeras/tesorería, reporte de pagos perdidos ni acta de aprobación. Conciliación T+1 sigue sin validación con usuarios/operación real. |
+
+**Balance:** los criterios están documentados; los contratos automatizados cubren
+solo aspectos observables del backend. No se encontraron actas, aprobación del
+profesor/negocio, sesiones alfa/beta ni resultados de CI. La aclaración del
+usuario sobre RF09 se registra como interpretación funcional, no como
+aprobación normativa del profesor. No se añadieron pruebas de aceptación para
+CU01 o CU03 por simetría de cantidades.
 
 ## 6. Hallazgos y acciones
 
@@ -247,3 +273,22 @@ al manifiesto y a la suite corregida. El modo permisivo no agrega los archivos
 post-build al manifiesto ni valida cambios históricos contra la suite vigente:
 compara los archivos históricos directamente con Git y solo tolera nuevas
 rutas bajo `tests/post_build/`.
+
+## 11. Corrección 10 — alcance RNF y aceptación
+
+Se precisaron las diferencias entre requisitos trazados, evidencia local en
+memoria, pruebas con dobles y validaciones externas pendientes. También se
+documentaron los criterios de aceptación por CU sin cambiar
+`tests/acceptance/criterios_aceptacion.md` ni las pruebas históricas de
+aceptación. No se añadieron pruebas automatizadas ni infraestructura.
+
+Verificación realizada después de los cambios documentales:
+
+| Comando / comprobación | Resultado |
+|---|---|
+| `python -m pytest -q` | 154 passed in 3.46s. |
+| `python tools/verificar_suite_historica.py --allow-post-build` | Código 0; suite histórica intacta y seis archivos post-build reportados como ampliaciones autorizadas. |
+| `git diff --check` | Sin errores. |
+| `git diff --exit-code 3b45f08 -- tests ':!tests/post_build/**'` | Sin diferencias en archivos históricos. |
+| Comparación de `tests/acceptance/`, `tests/FROZEN.sha256` y `tests/trazabilidad/matriz_cp.csv` con `3b45f08` | Sin diferencias. |
+| `docs/trazabilidad_consolidada.csv` | 154 filas e identificadores únicos; las 154 referencias coinciden con nodos recolectados por pytest. |
