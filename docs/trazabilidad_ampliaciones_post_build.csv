@@ -1,0 +1,8 @@
+ID complementario,ID en prueba,Nodo pytest,CU,RF,Escenario,Resultado esperado
+CP-POST-RF09-001,CP-CU04-046,test_rf09_porcentaje_se_calcula_sobre_capital_y_respeta_umbral[79.99-por-ciento],CU04,RF09,79.99% capital amortizado,Porcentaje 0.7999; bajo el umbral
+CP-POST-RF09-002,CP-CU04-046,test_rf09_porcentaje_se_calcula_sobre_capital_y_respeta_umbral[80-por-ciento],CU04,RF09,80% capital amortizado,Porcentaje 0.8; umbral exacto
+CP-POST-RF09-003,CP-CU04-046,test_rf09_porcentaje_se_calcula_sobre_capital_y_respeta_umbral[80.01-por-ciento],CU04,RF09,80.01% capital amortizado,Porcentaje 0.8001; sobre el umbral
+CP-POST-RF09-004,CP-CU02-036,test_rf09_elegibilidad_de_cu02_usa_capital_amortizado[79.99-bloquea],CU02,RF09,79.99% capital amortizado,Bloquea la nueva solicitud
+CP-POST-RF09-005,CP-CU02-036,test_rf09_elegibilidad_de_cu02_usa_capital_amortizado[80-permite],CU02,RF09,80% capital amortizado,Permite la nueva solicitud
+CP-POST-RF09-006,CP-CU02-036,test_rf09_elegibilidad_de_cu02_usa_capital_amortizado[80.01-permite],CU02,RF09,80.01% capital amortizado,Permite la nueva solicitud
+CP-POST-RF09-007,CP-CU04-047,test_amortizacion_francesa_registra_abonos_a_capital_desiguales,CU04,RF09,Amortización francesa con principal desigual,Conserva el principal y registra abonos desiguales

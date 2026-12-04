@@ -188,3 +188,62 @@ separadas como ampliación posterior; no se regeneró `tests/FROZEN.sha256`.
 La ampliación permanece fuera de la matriz congelada original; los verificadores
 históricos deben reportarla como archivo agregado, no como una modificación
 reconocida de las pruebas pre-construcción.
+
+## 10. Cierre técnico y documental de la fase B
+
+### 10.1 Correcciones 04–06
+
+| Corrección | Resultado documentado |
+|---|---|
+| 04 — Coherencia | La referencia documental de RF16 se corrigió de CU06 a CU02. La interpretación de RF09 como capital amortizado fue aclarada por el usuario el 2026-12-03; no es una aprobación normativa del profesor. La fuente normativa original no está disponible en el repositorio. |
+| 05 — RF09 | Se diseñaron y ejecutaron siete pruebas post-construcción antes de cambiar producción: siete fallidas (RED) por no representar el abono a capital; tras añadir el desglose de capital y corregir el cálculo, siete pasaron (GREEN). La regresión final obtuvo 132 aprobadas: 125 pruebas históricas corregidas y siete ampliaciones. |
+| 06 — Funcionalidades revisadas | RF11, RF26, el momento de validar el monto de un pago y el significado de `monto_conciliado` permanecen pendientes de confirmación. No se implementaron reglas inferidas. `ServicioDesembolso` continúa documentado como soporte, no como un quinto caso de uso; el envío automático de recordatorios no está exigido explícitamente por las fuentes disponibles. |
+
+La matriz de los siete escenarios RF09 está en
+[`trazabilidad_ampliaciones_post_build.csv`](trazabilidad_ampliaciones_post_build.csv).
+No se modificaron las pruebas históricas ni
+`tests/trazabilidad/matriz_cp.csv`, y no se regeneró ningún manifiesto.
+
+### 10.2 Modos de verificación
+
+La suite original corresponde a `03c4fd4`; la suite histórica corregida,
+incluidas las dos preparaciones corregidas de aceptación, corresponde a
+`183c9ba`. Las pruebas nuevas de RF09 son ampliaciones posteriores autorizadas
+en `tests/post_build/`.
+
+```powershell
+# Estricto: compara con el manifiesto vigente; informa las ampliaciones como agregados.
+python tools/verificar_congelamiento.py
+
+# Estricto: verifica el estado histórico corregido y rechaza cualquier cambio posterior.
+python tools/verificar_suite_historica.py
+
+# Permite solo archivos nuevos bajo tests/post_build/; verifica intactos
+# los archivos históricos y el manifiesto corregido.
+python tools/verificar_suite_historica.py --allow-post-build
+```
+
+Los dos comandos estrictos retornan código 1 mientras exista la ampliación
+post-build, porque no forma parte del manifiesto histórico. El modo
+`--allow-post-build` retorna 0 si no hay modificaciones ni eliminaciones
+históricas, el manifiesto coincide exactamente con el preservado en `183c9ba`
+y no hay archivos agregados fuera de `tests/post_build/`. Informa las
+ampliaciones autorizadas por separado.
+
+### 10.3 Resultados de cierre
+
+| Comando / comparación | Resultado |
+|---|---|
+| `python -m pytest -q` | 132 passed. |
+| `python -m unittest discover -s tools/tests -v` | 13 pruebas independientes passed. |
+| `python tools/verificar_congelamiento.py` | Código 1: cero modificados, cero eliminados y un agregado post-build; es el comportamiento estricto esperado. |
+| `python tools/verificar_suite_historica.py` | Código 1: reconoce la corrección histórica de `183c9ba` y rechaza el agregado posterior en modo estricto. |
+| `python tools/verificar_suite_historica.py --allow-post-build` | Código 0: estado histórico intacto; informa por separado el archivo autorizado `tests/post_build/test_rf09_capital_threshold.py`. |
+| `git diff --check` | Sin errores. |
+| Git: `3b45f08` frente al estado de cierre | Único cambio bajo `tests/`: el nuevo archivo autorizado de `tests/post_build/`; los archivos históricos y el manifiesto no cambiaron. |
+
+El modo estricto sigue disponible para detectar cualquier diferencia respecto
+al manifiesto y a la suite corregida. El modo permisivo no agrega los archivos
+post-build al manifiesto ni valida cambios históricos contra la suite vigente:
+compara los archivos históricos directamente con Git y solo tolera nuevas
+rutas bajo `tests/post_build/`.

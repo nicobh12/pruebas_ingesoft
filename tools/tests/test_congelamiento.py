@@ -17,11 +17,75 @@ from congelamiento import (  # noqa: E402
     analizar_manifiesto,
     clasificar_cambios_historicos,
     comparar_inventarios,
+    crear_contenido_manifiesto,
     inventariar_suite,
     sha256_bytes,
     escribir_manifiesto,
 )
 import verificar_congelamiento  # noqa: E402
+import verificar_suite_historica  # noqa: E402
+
+
+_ORIGINAL = {
+    "tests/unit/test_regla.py": sha256_bytes(b"original"),
+    "tests/acceptance/test_flujo.py": sha256_bytes(b"aceptacion original"),
+}
+_CORREGIDO = {
+    "tests/unit/test_regla.py": sha256_bytes(b"original"),
+    "tests/acceptance/test_flujo.py": sha256_bytes(b"aceptacion corregida"),
+}
+_MANIFIESTO_ORIGINAL = crear_contenido_manifiesto(_ORIGINAL).encode("utf-8")
+_MANIFIESTO_CORREGIDO = crear_contenido_manifiesto(_CORREGIDO).encode("utf-8")
+
+
+def _ejecutar_verificador_historico(
+    actual: dict[str, str],
+    *,
+    permitir_post_build: bool = False,
+    manifiesto_actual: bytes | None = None,
+) -> tuple[int, str]:
+    with tempfile.TemporaryDirectory() as temporal:
+        raiz = Path(temporal)
+        ruta_manifiesto = raiz / "tests" / "FROZEN.sha256"
+        ruta_manifiesto.parent.mkdir(parents=True)
+        ruta_manifiesto.write_bytes(
+            _MANIFIESTO_CORREGIDO
+            if manifiesto_actual is None
+            else manifiesto_actual
+        )
+
+        def leer_manifiesto(_raiz: Path, commit: str):
+            if commit == verificar_suite_historica.COMMIT_ORIGINAL:
+                return _MANIFIESTO_ORIGINAL, _ORIGINAL
+            return _MANIFIESTO_CORREGIDO, _CORREGIDO
+
+        def leer_snapshot(_raiz: Path, commit: str):
+            if commit == verificar_suite_historica.COMMIT_ORIGINAL:
+                return _ORIGINAL
+            return _CORREGIDO
+
+        argumentos = ["--root", str(raiz)]
+        if permitir_post_build:
+            argumentos.append("--allow-post-build")
+
+        salida = StringIO()
+        with (
+            patch.object(
+                verificar_suite_historica, "_manifest_git", leer_manifiesto
+            ),
+            patch.object(
+                verificar_suite_historica, "_snapshot_git", leer_snapshot
+            ),
+            patch.object(
+                verificar_suite_historica,
+                "inventariar_suite",
+                return_value=actual,
+            ),
+            redirect_stdout(salida),
+        ):
+            resultado = verificar_suite_historica.main(argumentos)
+
+        return resultado, salida.getvalue()
 
 
 class CongelamientoTests(unittest.TestCase):
@@ -157,6 +221,83 @@ class CongelamientoTests(unittest.TestCase):
             self.assertIn("MODIFICADOS (1)", salida.getvalue())
             self.assertIn("ELIMINADOS (1)", salida.getvalue())
             self.assertIn("AGREGADOS (1)", salida.getvalue())
+
+    def test_modo_post_build_admite_solo_ampliaciones_autorizadas(self):
+        archivo_post_build = "tests/post_build/test_regresion.py"
+        actual = {
+            **_CORREGIDO,
+            archivo_post_build: sha256_bytes(b"ampliacion"),
+        }
+
+        resultado, salida = _ejecutar_verificador_historico(
+            actual, permitir_post_build=True
+        )
+
+        self.assertEqual(resultado, 0)
+        self.assertIn(archivo_post_build, salida)
+        self.assertIn("Ampliaciones post-construcción autorizadas (1)", salida)
+        self.assertIn("Suite histórica intacta", salida)
+
+    def test_modo_estricto_pasa_sin_cambios_posteriores(self):
+        resultado, salida = _ejecutar_verificador_historico(dict(_CORREGIDO))
+
+        self.assertEqual(resultado, 0)
+        self.assertIn("No hay cambios nuevos respecto al estado corregido", salida)
+
+    def test_modo_estricto_rechaza_ampliacion_post_build(self):
+        archivo_post_build = "tests/post_build/test_regresion.py"
+        actual = {
+            **_CORREGIDO,
+            archivo_post_build: sha256_bytes(b"ampliacion"),
+        }
+
+        resultado, salida = _ejecutar_verificador_historico(actual)
+
+        self.assertEqual(resultado, 1)
+        self.assertIn(archivo_post_build, salida)
+        self.assertIn("cambios nuevos no permitidos", salida)
+
+    def test_modo_post_build_rechaza_archivos_nuevos_fuera_del_directorio(self):
+        archivo_no_autorizado = "tests/unit/test_extra.py"
+        actual = {
+            **_CORREGIDO,
+            archivo_no_autorizado: sha256_bytes(b"no autorizado"),
+        }
+
+        resultado, salida = _ejecutar_verificador_historico(
+            actual, permitir_post_build=True
+        )
+
+        self.assertEqual(resultado, 1)
+        self.assertIn(archivo_no_autorizado, salida)
+        self.assertIn("cambios nuevos no permitidos", salida)
+
+    def test_modo_post_build_detecta_modificaciones_y_eliminaciones_historicas(self):
+        actual = {
+            "tests/unit/test_regla.py": sha256_bytes(b"modificada"),
+            "tests/post_build/test_regresion.py": sha256_bytes(b"ampliacion"),
+        }
+
+        resultado, salida = _ejecutar_verificador_historico(
+            actual, permitir_post_build=True
+        )
+
+        self.assertEqual(resultado, 1)
+        self.assertIn("MODIFICADO tests/unit/test_regla.py", salida)
+        self.assertIn("ELIMINADO tests/acceptance/test_flujo.py", salida)
+
+    def test_modo_post_build_detecta_manifiesto_modificado(self):
+        actual = dict(_CORREGIDO)
+        manifiesto_alterado = _MANIFIESTO_CORREGIDO + b"# cambio no autorizado\n"
+
+        resultado, salida = _ejecutar_verificador_historico(
+            actual,
+            permitir_post_build=True,
+            manifiesto_actual=manifiesto_alterado,
+        )
+
+        self.assertEqual(resultado, 1)
+        self.assertIn("CAMBIO NUEVO MODIFICADO tests/FROZEN.sha256", salida)
 
 
 if __name__ == "__main__":
