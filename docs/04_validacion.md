@@ -48,7 +48,7 @@ python tools/medir_rendimiento.py
 | Aceptación | 4 | Contrato observable de CU02 y CU04. |
 | **Total** | **125** | |
 
-## 3. Rendimiento medido
+## 3. Rendimiento histórico medido
 
 El arnés `tools/medir_rendimiento.py` repite los escenarios de
 `tests/performance/test_rendimiento.py`. Los tiempos son de una ejecución
@@ -70,6 +70,40 @@ Lectura:
 - Los umbrales se cumplen con varios órdenes de magnitud de margen en memoria.
   El resultado no demuestra el comportamiento bajo latencia de red, base de
   datos o dispositivos reales.
+
+## 3.1 Medición post-construcción — corrección 11
+
+`tools/medir_rendimiento.py` amplía el registro sin modificar
+`tests/performance/test_rendimiento.py` ni sus cuatro casos históricos. Las
+latencias se tomaron con `time.perf_counter`; el reloj fijo solo controla el
+tiempo del dominio. La ejecución fue secuencial (concurrencia 1), sin espera ni
+calentamiento, con adaptadores y repositorios en memoria, en Windows 11
+(10.0.26200) / Python 3.13.2, CPU reportada Intel64 Family 6 Model 126
+Stepping 5, sobre un equipo compartido. No hubo red ni base de datos. Las
+latencias incluyen la validación del resultado; el tiempo total incluye el
+arnés de ejecución y validación. Tasa = completadas / tiempo total.
+El P95 usa rango más próximo `ceil(0.95*n)`. Las métricas se observaron una vez
+y no son garantías de producción.
+
+| Escenario / referencia | Muestras | Iniciadas | Completadas | Fallidas | Tiempo total | Tasa (ops/s) | Media | P95 | Máxima | Concurrencia | Evidencia y resultado |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| Evaluar + notificar (simulado), CP-POST-PERF-004 | 500 | 500 | 500 | 0 | 0,0260 s | 19208,83 | 0,052 ms | 0,068 ms | 6,136 ms | 1 | Tiempo real local por llamada; lote acelerado, no mide 500/h sostenidas ni disponibilidad. P95 local <30 s. |
+| Consultar créditos, CP-POST-PERF-005 | 200 | 200 | 200 | 0 | 0,4330 s | 461,91 | 2,163 ms | 5,444 ms | 12,604 ms | 1 | P95 <3 s en memoria; umbral RNF07 sigue `[VALIDAR]`. |
+| Registrar pagos, CP-POST-PERF-006 | 200 | 200 | 200 | 0 | 0,0032 s | 62617,41 | 0,016 ms | 0,022 ms | 0,238 ms | 1 | Registros y comprobantes simulados completados; P95 <3 s bajo el supuesto pendiente. |
+| Generar comprobante directamente, CP-POST-PERF-007 | 200 | 200 | 200 | 0 | 0,0011 s | 174443,96 | 0,005 ms | 0,016 ms | 0,109 ms | 1 | Mide el `GeneradorComprobanteFake`, no el envío, renderizado PDF ni legibilidad visual; P95 <30 s en el doble. |
+
+Las 500 evaluaciones terminan en estado terminal y el controlador informa
+notificación simulada; la duración acelerada no debe convertirse en una tasa
+horaria ni extrapolarse. El escenario sostenido de una hora, con 500 llegadas
+uniformes cada 7,2 s y concurrencia 1, queda especificado en
+[`02_diseno_pruebas.md`](02_diseno_pruebas.md), pero no se ejecutó. No se midió
+disponibilidad de 99,5 %. Para RNF10 se separa esta llamada directa al generador
+del tiempo histórico de registro de pago que incluía generar un comprobante.
+
+Las tres pruebas de instrumentación `CP-POST-PERF-001` a `003` aprobaron:
+P95 con rango más próximo, conteo visible de fallo y rechazo explícito de un
+lote sin muestras. Son pruebas post-construcción del arnés, no validación
+externa de los RNF.
 
 ## 4. Recalculo de complejidad ciclomática
 
@@ -104,16 +138,16 @@ el entorno automatizado del proyecto, no evidencia de producción.
 
 | RNF | Descripción y criterio verificable | Pruebas asociadas | Evidencia realmente obtenida | Alcance y limitaciones | Estado de validación |
 |---|---|---|---|---|---|
-| RNF01 | Al menos 95 % de decisiones y notificaciones en menos de 30 s; criterio medible mediante p95 <30 s. | `CP-CU03-027`, `CP-CU03-030` | `CP-CU03-027` compara dos marcas del `RelojFijo`, ambas en el mismo instante: no mide duración. `CP-CU03-030` usa `time.perf_counter`; el reporte registra p95 0,03 ms para 500 evaluaciones. | Medición local secuencial con sistema y notificador en memoria; no prueba latencia de proveedores ni producción. | Parcial: medición directa local en `CP-CU03-030`; `CP-CU03-027` solo verifica fechas. |
+| RNF01 | Al menos 95 % de decisiones y notificaciones en menos de 30 s; criterio medible mediante p95 <30 s. | `CP-CU03-027`, `CP-CU03-030`, `CP-POST-PERF-004` | `CP-CU03-027` compara marcas del `RelojFijo`, no mide duración. `CP-CU03-030` registró históricamente p95 0,03 ms; la ampliación usa reloj monotónico y obtuvo p95 0,068 ms con notificación simulada. | Medición local secuencial, sin latencia de proveedor ni producción; el reloj fijo controla solo el dominio. | Parcial: medición real de ejecución local; evidencia de entrega externa pendiente. |
 | RNF02 | AES-256 en reposo y TLS 1.3 en tránsito; verificar algoritmo, configuración y protección efectiva de datos. | `CP-CU01-014` | El caso comprueba compresión → llamada al `CifradorSimulado` → KYC, y el límite de tamaño. | No ejecuta AES-256, TLS ni inspección de tráfico/disco; el doble solo prueba el contrato del puerto. | Simulada; cifrado real pendiente de auditoría en adaptadores y entorno de producción. |
-| RNF03 | 500 solicitudes por hora y disponibilidad ≥99,5 %; verificar throughput, errores/pérdidas y uptime. | `CP-CU03-030` | Una ejecución procesa 500 evaluaciones secuenciales y todas terminan con decisión; también registra latencias locales. | No mide 500/h sostenidas ni 99,5 %. Además, la especificación no define la ventana temporal sobre la que calcular disponibilidad. No hay evidencia de despliegue. | Parcial para el lote funcional; throughput horario y disponibilidad pendientes de criterio y medición. |
+| RNF03 | 500 solicitudes por hora y disponibilidad ≥99,5 %; verificar throughput, errores/pérdidas y uptime. | `CP-CU03-030`, `CP-POST-PERF-004` | Lote acelerado nuevo: 500 iniciadas, 500 completadas, 0 fallidas en 0,0260 s; tasa observada 19208,83 ops/s, p95 0,068 ms. | El tiempo del lote no es una hora de carga sostenida. El plan de 3600 s/500 llegadas está documentado pero no ejecutado; la ventana de disponibilidad tampoco está definida ni medida. | Parcial para un lote acelerado en memoria; throughput horario y disponibilidad pendientes. |
 | RNF04 | Uso de la aplicación en Android 9+ con 2 GB; verificar finalización del flujo y ausencia de cierre inesperado en dispositivo. | Ninguna prueba automatizada ni evidencia de sesión en dispositivo encontrada. | El requisito y la sesión manual están descritos como plan. | El repositorio es un backend; no acredita app, dispositivo ni ejecución Android. | Pendiente de evidencia externa. |
 | RNF05 | Retención durante cinco años de listas y registros de auditoría; verificar recuperación durante el periodo y política de retención. | `CP-CU03-024` | Comprueba fecha, usuario y resultado del evento, y que el objeto no admita asignación a su campo congelado. | Evento y bitácora en memoria; no hay almacenamiento durable, política ejecutada ni prueba de retención de cinco años. | Parcial para atributos/inmutabilidad del objeto; retención efectiva pendiente. |
 | RNF06 | La suite de scoring debe aprobar antes de desplegar cambios; verificar una barrera CI/CD que bloquee el despliegue si falla. | No se encontró prueba de CI asociada. | El requisito está descrito, pero no se encontró workflow en `.github/workflows/` ni evidencia de ejecución/gating. | La congelación histórica y la ejecución local de pytest no prueban una barrera de despliegue. | Pendiente de evidencia externa/configuración CI. |
-| RNF07 | Al menos 95 % de consultas y registros de pago en menos de 3 s; verificar p95 por operación. | `CP-CU04-040`, `CP-CU04-041` | El reporte registra p95 de 1,12 ms para 200 consultas y 0,01 ms para 200 registros. | Mediciones directas en memoria, sin red ni base de datos. El umbral de 3 s está marcado `[VALIDAR]` y no consta aprobación. | Parcial en entorno académico; criterio de negocio pendiente de validación y producción no medida. |
+| RNF07 | Al menos 95 % de consultas y registros de pago en menos de 3 s; verificar p95 por operación. | `CP-CU04-040/041`, `CP-POST-PERF-005/006` | Históricas: p95 1,12 ms en consultas y 0,01 ms en pagos. Ampliación: p95 5,444 ms en consultas y 0,022 ms en pagos, 200 operaciones completadas por escenario y 0 fallos. | Medición secuencial en memoria, sin red ni base de datos. Umbral de 3 s sigue `[VALIDAR]`; no consta aprobación. | Parcial en entorno académico; umbral de negocio y rendimiento de producción pendientes. |
 | RNF08 | Imágenes después de compresión ≤300 KB; verificar el tamaño entregado a KYC, incluido el límite. | `CP-CU01-010`, `CP-CU01-014`, `CP-POST-008/009` | Rechazo de imagen mayor al límite; el flujo acepta 307199 y 307200 bytes usando compresor stub. | Verifica control de tamaño con dobles; no prueba ratio/calidad/tiempo de compresión real en dispositivo. | Comprobado en el contrato simulado; compresión real no validada. |
 | RNF09 | Persistencia local de borrador durante 24 h sin conexión; verificar lectura tras desconexión y reinicio durante ese plazo. | `CP-CU02-028/029`, `CP-POST-025/026` (evidencia relacionada, parcial) | Se comprueba recuperación a las 71 h y falta de recuperación a las 73 h en repositorios en memoria. | La expiración/recuperación de un borrador de 72 h no prueba persistencia local offline durante 24 h. No se simula almacenamiento del dispositivo, reinicio ni pérdida de red. | Pendiente de validación del RNF; solo comportamiento relacionado del borrador backend comprobado. |
-| RNF10 | Comprobante legible generado y enviado en menos de 30 s; medir generación/envío y verificar contenido legible en el canal/dispositivo. No se define una rúbrica de “legible”. | `CP-CU04-023`, `CP-CU04-042`, `CP-CU04-044` | Se observa comprobante/aviso en adaptadores de prueba; `CP-CU04-042` comprueba 200 comprobantes generados y reporta p95 0,12 ms. | Generación/notificación simulada en memoria; no hay aserción del contenido/legibilidad visual ni entrega real al cliente. | Parcial: generación y latencia local observadas; criterio de legibilidad y envío externo pendientes. |
+| RNF10 | Comprobante legible generado y enviado en menos de 30 s; medir generación/envío y verificar contenido legible en el canal/dispositivo. No se define una rúbrica de “legible”. | `CP-CU04-023/042/044`, `CP-POST-PERF-007` | El histórico `CP-CU04-042` mide el registro completo y reportó p95 0,12 ms; la ampliación mide directamente 200 llamadas al generador fake, p95 0,016 ms, con contenido no vacío. | El generador es simulado; la medición directa no incluye envío, PDF real, legibilidad visual ni entrega externa. | Parcial: generación local medida; envío real y criterio verificable de legibilidad pendientes. |
 | RNF11 | Bitácora append-only; verificar que eventos no puedan modificarse/eliminarse y permanezcan almacenados. | `CP-CU03-024`, `CP-CU04-032` | Se comprueba evento de auditoría y que un objeto `EventoAuditoria` congelado no admita modificación. | Bitácora en memoria; no prueba borrado del almacenamiento, durabilidad ni retención. | Parcial: inmutabilidad de objeto/evento en memoria; append-only durable pendiente. |
 
 No se declara ningún RNF plenamente validado en un entorno de producción. Los
@@ -292,3 +326,23 @@ Verificación realizada después de los cambios documentales:
 | `git diff --exit-code 3b45f08 -- tests ':!tests/post_build/**'` | Sin diferencias en archivos históricos. |
 | Comparación de `tests/acceptance/`, `tests/FROZEN.sha256` y `tests/trazabilidad/matriz_cp.csv` con `3b45f08` | Sin diferencias. |
 | `docs/trazabilidad_consolidada.csv` | 154 filas e identificadores únicos; las 154 referencias coinciden con nodos recolectados por pytest. |
+
+## 12. Corrección 11 — verificación del plan de carga
+
+Las mediciones de una ejecución se detallan en la sección 3.1. La suite
+histórica de rendimiento y sus aserciones no se modificaron. Verificaciones
+posteriores a la corrección:
+
+| Comando / comprobación | Resultado |
+|---|---|
+| `python -m pytest -q` | 157 passed in 1.86s. |
+| `python -m unittest discover -s tools/tests -v` | 13 pruebas, OK. |
+| `python tools/verificar_suite_historica.py --allow-post-build` | Código 0; suite histórica intacta y siete archivos post-build autorizados. |
+| `git diff --check` | Sin errores. |
+| Comparación contra `3b45f08` | Sin cambios en pruebas históricas, `tests/FROZEN.sha256` ni `tests/trazabilidad/matriz_cp.csv`. |
+| Matriz consolidada y complementaria | 161 filas consolidadas y 36 complementarias; IDs únicos; 157 referencias pytest y cuatro funciones de medición resuelven. |
+
+Las cuatro mediciones aceleradas completaron sus volúmenes sin fallos; no se
+ejecutó el plan sostenido de una hora ni una prueba de disponibilidad. Los
+umbrales de RNF07 siguen pendientes de aprobación, y las mediciones locales
+simuladas no se presentan como evidencia de producción.

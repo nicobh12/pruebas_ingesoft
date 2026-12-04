@@ -1396,16 +1396,16 @@ classDiagram
 
 | RNF | Resumen | CU | Cómo se atiende | Verificación prevista |
 |---|---|---|---|---|
-| RNF01 | Al menos 95 % de decisiones y notificaciones <30 s | CU03 | La decisión y la notificación recorren el controlador con adaptadores en memoria. | `CP-CU03-030` mide duración local con `time.perf_counter`; `CP-CU03-027` usa reloj fijo y no mide rendimiento. No es evidencia de producción. |
+| RNF01 | Al menos 95 % de decisiones y notificaciones <30 s | CU03 | La decisión y la notificación recorren el controlador con adaptadores en memoria. | `CP-CU03-030` y `CP-POST-PERF-004` miden tiempo de ejecución local con `time.perf_counter`; el reloj fijo solo controla dominio. El notificador es simulado; no es evidencia de producción. |
 | RNF02 | AES-256 en reposo y TLS 1.3 en tránsito | CU01 | Puerto `Cifrador`; en el entorno académico se usa `CifradorSimulado`. | `CP-CU01-014` comprueba orden y tamaño, no algoritmo ni cifrado real. Requiere adaptador y entorno de producción para validación. |
-| RNF03 | 500 solicitudes/hora y disponibilidad ≥99,5 % | CU03 | Un arnés procesa 500 evaluaciones en una ejecución. | `CP-CU03-030` comprueba resultados y latencia local; no mide throughput sostenido de una hora ni disponibilidad. |
+| RNF03 | 500 solicitudes/hora y disponibilidad ≥99,5 % | CU03 | El arnés procesa 500 evaluaciones en lote acelerado; el plan sostenido de una hora está especificado por separado. | `CP-CU03-030` y `CP-POST-PERF-004` reportan conteo y latencia local; no miden 500/h sostenidas ni disponibilidad. |
 | RNF04 | Uso en Android 9+ con 2 GB | CU01, CU04 | Requiere aplicación y dispositivos reales. | No hay evidencia de ejecución en Android; pendiente de verificación externa. |
 | RNF05 | Retención durante 5 años de listas y auditoría | CU03 | Evento con fecha, hora, usuario y resultado en bitácora en memoria. | `CP-CU03-024` comprueba atributos e inmutabilidad del objeto; no demuestra retención efectiva ni política de eliminación. |
 | RNF06 | Ejecutar pruebas de scoring antes de desplegar cambios | CU03 | Requiere una barrera de CI/CD. | No se encontró configuración o registro de CI que pruebe la barrera; pendiente de evidencia externa. |
-| RNF07 | Al menos 95 % de operaciones de pago <3 s | CU04 | Arnés de 200 consultas y 200 registros en memoria. | `CP-CU04-040/041` mide p95 local. El umbral de 3 s continúa `[VALIDAR]`; no implica rendimiento de producción. |
+| RNF07 | Al menos 95 % de operaciones de pago <3 s | CU04 | Lotes secuenciales de 200 consultas y registros en memoria. | `CP-CU04-040/041` y `CP-POST-PERF-005/006` miden p95 local. El umbral de 3 s continúa `[VALIDAR]`; no implica rendimiento de producción. |
 | RNF08 | Imágenes comprimidas ≤300 KB antes de KYC | CU01 | El servicio valida el tamaño entregado por el compresor. | `CP-CU01-010/014` y `CP-POST-008/009` comprueban límites con dobles; no miden compresión real del dispositivo. |
 | RNF09 | Persistencia local durante 24 h sin conexión | CU02 | El repositorio de pruebas está en memoria; el borrador tiene vigencia de 72 h. | `CP-CU02-028/029` y `CP-POST-025/026` comprueban recuperación/expiración de borrador, no persistencia offline por 24 h. |
-| RNF10 | Comprobante legible generado y enviado <30 s | CU04 | Generador y notificador simulados en memoria. | `CP-CU04-023/042/044` comprueban generación/notificación simulada y latencia local; no demuestran legibilidad visual ni entrega externa. |
+| RNF10 | Comprobante legible generado y enviado <30 s | CU04 | El generador y notificador son simulados; una ampliación mide el generador por separado. | `CP-CU04-023/042/044` comprueban comportamiento simulado; `CP-POST-PERF-007` mide generación directa. Ninguno demuestra legibilidad visual ni entrega externa. |
 | RNF11 | Bitácora append-only e inmutable | CU03, CU04 | `EventoAuditoria` es inmutable; la bitácora es en memoria. | `CP-CU03-024/CP-CU04-032` comprueban objeto/evento en memoria, no almacenamiento durable ni retención. |
 
 El diseño y la matriz vinculan los 11 RNF con casos y verificaciones previstas;
@@ -1445,7 +1445,7 @@ evidencia obtenida se detallan en [`docs/04_validacion.md`](docs/04_validacion.m
 | Componente | Servicio + repos + dobles de puertos | Caja negra sobre la interfaz del servicio; dobles configurables | `ServicioRegistroCliente.registrar`, `ServicioEvaluacionSolicitud.evaluar` | Todos |
 | Sistema | Controlador + sistema completo en memoria | Flujo de aceptación de punta a punta | `ControladorPagarCuota.registrar_pago` | Todos |
 | Regresión | Que lo anterior siga pasando | Suite completa | `pytest` | Todos |
-| Rendimiento | Percentiles, carga y esfuerzo | Perfil operacional, p95, carga creciente | 500 solicitudes/h, 200 pagos concurrentes | CU03, CU04 |
+| Rendimiento | Latencia por operación y carga planificada | Lotes secuenciales acelerados; tasa, errores, percentiles; escenario sostenido planificado | 500 evaluaciones en lote y plan de 500/h durante 3600 s; concurrencia 1 en evidencia local | CU03, CU04 |
 | Usuario | Alfa, beta y aceptación | Criterios documentados; el acuerdo formal no está acreditado | 9/10 clientes sin ayuda en <10 min | CU01, CU02, CU04 |
 | Camino | Cobertura de decisiones | Grafo de flujo, V(G), conjunto básico | `EvaluadorRiesgo.decidir` (V(G)=4) | Todos |
 
@@ -1494,12 +1494,12 @@ Antes de escribir la primera línea de producción:
 
 | RNF | Operación | Perfil / carga | Métrica | Criterio |
 |---|---|---|---|---|
-| RNF01 | Decisión de crédito | 500 solicitudes/h con mezcla; 200 simultáneas | p95 de decisión + notificación | p95 <30 s en ≥95 % |
-| RNF03 | Solicitudes/hora | 500/hora; esfuerzo a 1.000/hora | Throughput, errores, pérdida | 500/h sin pérdida; falla suave |
-| RNF07 | Operaciones de pago | 200 pagos simultáneos | p95 de registro y consulta | p95 <3 s `[VALIDAR]` |
-| RNF10 | Comprobante | 200 pagos | p95 de generación + envío | p95 <30 s |
+| RNF01 | Decisión y notificación | Lote acelerado de 500, secuencial, concurrencia 1 | P95 local de decisión + notificación | P95 <30 s; sin extrapolar a producción |
+| RNF03 | Evaluaciones por hora | Plan sostenido de 3600 s; 500 llegadas uniformes cada 7,2 s, concurrencia 1 | Iniciadas, completadas, fallidas/perdidas, tasa observada y P95 | 500 completadas en la ventana, 0 fallidas/perdidas; no ejecutado. Disponibilidad ≥99,5 % pendiente |
+| RNF07 | Consultas y registros de pago | Lotes separados de 200, secuenciales, concurrencia 1 | P95 por operación | P95 <3 s `[VALIDAR]`; umbral no aprobado normativamente |
+| RNF10 | Generación de comprobante | Lote separado de 200 llamadas directas al generador, concurrencia 1 | P95 de generación; envío se informa aparte | P95 <30 s en adaptador simulado; legibilidad y entrega externa no medidas |
 
-El perfil operacional de la guía (55 % consultas, 25 % pagos, 15 % solicitudes, 5 % otras) se usa como supuesto `[VALIDAR con comercial]`. Las pruebas de rendimiento se ejecutan en un entorno declarado; no se presentan como prueba de producción. Se reportan promedio y percentiles; el promedio solo es informativo.
+El perfil operacional de la guía (55 % consultas, 25 % pagos, 15 % solicitudes, 5 % otras) se conserva como supuesto `[VALIDAR con comercial]`, no como carga ejecutada. Los lotes acelerados se miden con `tools/medir_rendimiento.py`; el escenario RNF03 de una hora es un plan y no se ejecutó. No se implementa concurrencia porque la composición académica usa repositorios/adaptadores en memoria y no representa contención real. Se reportan operaciones iniciadas/completadas/fallidas, tiempo total, tasa observada, media, P95 de rango más próximo (`ceil(0.95*n)`) y máximo. Las mediciones no son evidencia de producción.
 
 ### 10.5 Plan de pruebas de usuario
 

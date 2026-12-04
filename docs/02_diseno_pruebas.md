@@ -183,6 +183,60 @@ los efectos de éxito descritos; no añade oráculos para `monto_conciliado` ni
 para RF26. La suite histórica, las siete ampliaciones RF09 y las ampliaciones
 post-build de las correcciones 07 y 08 se mantienen diferenciadas.
 
+### Ampliación post-construcción — corrección 11: plan de carga
+
+Las mediciones nuevas se ejecutan con `tools/medir_rendimiento.py`; no alteran
+las cuatro pruebas históricas `CP-CU03-030` y `CP-CU04-040` a `042`. Cada lote
+acelerado termina al completar su volumen, sin duración fija ni pausas
+programadas. Se mide y reporta la duración real. Las latencias incluyen cada
+intento; se reportan operaciones iniciadas, completadas y fallidas, tiempo total,
+tasa de completadas por segundo, media, P95 de rango más próximo y máximo.
+
+| Operación / requisito | Volumen y duración prevista | Frecuencia y concurrencia | Umbral y percentil | Éxito y errores | Entorno y limitaciones |
+|---|---|---|---|---|---|
+| Evaluar solicitud y notificar (RNF01/RNF03; CP-POST-PERF-004) | 500 evaluaciones; hasta completar el lote y registrar duración real. | Secuencial, sin espera; siguiente al terminar la anterior; concurrencia 1. | P95 de latencia por evaluación completa <30 s. | 500 iniciadas y completadas; 0 fallidas; decisión terminal y notificación simulada por operación. | Reloj monotónico `time.perf_counter`; dominio con reloj fijo; adaptadores/repositorios en memoria, sin red ni BD. Lote acelerado: no demuestra 500/h sostenidas ni disponibilidad. |
+| Consultar créditos (RNF07; CP-POST-PERF-005) | 200 consultas; hasta completar el lote y registrar duración real. | Secuencial, sin espera; concurrencia 1. | P95 <3 s, umbral `[VALIDAR]`, no aprobado normativamente. | 200 iniciadas y completadas; 0 fallidas; cada respuesta contiene créditos. | En memoria, sin red ni BD; no extrapolar a producción. |
+| Registrar pagos (RNF07; CP-POST-PERF-006) | 200 registros; hasta completar el lote y registrar duración real. | Secuencial, sin espera; concurrencia 1. | P95 <3 s, umbral `[VALIDAR]`, no aprobado normativamente. | 200 iniciados y completados; 0 fallidos; identificador de pago válido y comprobante simulado por registro. | Incluye el flujo del servicio y sus adaptadores en memoria; no simula pasarela ni persistencia real. |
+| Generar comprobante (RNF10; CP-POST-PERF-007) | 200 llamadas directas al generador; hasta completar el lote y registrar duración real. | Secuencial, sin espera; concurrencia 1. | P95 de generación <30 s. | 200 iniciadas y completadas; 0 fallidas; cada salida referencia el pago y tiene contenido no vacío. | Mide el `GeneradorComprobanteFake` directamente; no incluye envío ni acredita renderizado PDF, legibilidad visual o entrega externa. |
+
+El arnés no implementa concurrencia: los repositorios y adaptadores son en
+memoria, no representan contención de la infraestructura real y el requisito
+solicitado no fija concurrencia para estos lotes. La concurrencia declarada es
+1; no se atribuye al lote un perfil simultáneo. No hay calentamiento previo.
+Tasa observada = completadas / tiempo total. La media, P95 y máxima incluyen
+los intentos fallidos si los hubiera. Un fallo se cuenta y se imprime con su
+operación y excepción; no se descarta ni se presenta como éxito.
+
+#### Escenario reproducible sostenido para RNF03 (plan, no ejecutado)
+
+Se planifica una ventana de 3600 s con 500 evaluaciones y notificación, una
+cada 7,2 s (llegadas uniformes; 500 inicios programados en el intervalo),
+concurrencia 1 y reloj monotónico. El escenario debe registrar por operación el
+instante programado y real, la latencia, y cualquier retraso de llegada. Criterio
+de evaluación: 500 iniciadas y completadas dentro de la ventana, 0 fallidas o
+perdidas, P95 <30 s y ninguna operación pendiente al cierre. El volumen objetivo
+es 500 en una hora; la tasa observada se calcula con operaciones completadas y
+duración real. Al ejecutar, se debe declarar el entorno objetivo/preproducción,
+la configuración y sus dependencias; ese entorno no está acreditado en el
+repositorio. Una ejecución solo en memoria sería evidencia del arnés, no de la
+capacidad de producción. Esta es una especificación reproducible del plan, no
+una medición ejecutada ni una demostración de disponibilidad ≥99,5 %. No se
+exige ejecutar la hora en esta corrección.
+
+El P95 post-build usa rango más próximo: se ordenan las n latencias y se toma la
+posición basada en uno `ceil(0.95*n)`. La prueba `CP-POST-PERF-001` discrimina
+el redondeo hacia arriba para n=30: `ceil(28,5)=29`, mientras que el `round`
+histórico con empate al par produciría posición 28. Las cuatro pruebas históricas permanecen
+intactas; con sus volúmenes de 200 y 500, sus índices históricos por `round`
+coinciden con el rango más próximo, aunque no se les atribuye retrospectivamente
+el nuevo helper.
+
+La corrección 11 agrega tres pruebas automatizadas post-build del arnés y cuatro
+escenarios ejecutables de medición. La suite contiene ahora 157 pruebas (125
+históricas y 32 post-build); la matriz consolidada contiene 161 escenarios
+porque también registra los cuatro escenarios del script, que no son nodos
+pytest.
+
 **Ejecución de la corrección 08:** los 10 escenarios nuevos aprobaron; la
 regresión completa obtuvo 154 pruebas aprobadas. El verificador
 `python tools/verificar_suite_historica.py --allow-post-build` confirmó intacta
@@ -347,16 +401,16 @@ validados ni que las verificaciones externas se hayan ejecutado.
 | RF24 | CP-CU04-021, 035 |
 | RF25 | CP-CU04-017, 018, 029 a 031, 038, 045 |
 | RF26 | CP-CU04-032, 039 |
-| RNF01 | CP-CU03-027, 030 |
+| RNF01 | CP-CU03-027, 030; CP-POST-PERF-004 (medición local con notificación simulada) |
 | RNF02 | CP-CU01-014 (cifrador simulado); inspección de cifrado real pendiente |
-| RNF03 | CP-CU03-030 (500 evaluaciones en un lote; no mide hora sostenida/99,5 %) |
+| RNF03 | CP-CU03-030; CP-POST-PERF-004 (lotes acelerados; no miden hora sostenida/99,5 %) |
 | RNF04 | Prueba manual Android 9+/2 GB prevista; no ejecutada |
 | RNF05 | CP-CU03-024 (atributos e inmutabilidad del evento; retención no probada) |
 | RNF06 | Barrera de CI requerida; no se encontró workflow ni ejecución |
-| RNF07 | CP-CU04-040, 041 |
+| RNF07 | CP-CU04-040, 041; CP-POST-PERF-005/006 (umbral de 3 s `[VALIDAR]`) |
 | RNF08 | CP-CU01-010, 014; CP-POST-008/009 (límites con compresor simulado) |
 | RNF09 | CP-CU02-028/029; CP-POST-025/026 (borrador backend, no offline 24 h) |
-| RNF10 | CP-CU04-023, 042, 044 (generación/aviso en memoria; legibilidad externa no probada) |
+| RNF10 | CP-CU04-023, 042, 044; CP-POST-PERF-007 (generación directa simulada; envío y legibilidad externa no probados) |
 | RNF11 | CP-CU03-024; CP-CU04-032 (evento en memoria; durabilidad no probada) |
 
 Este resumen conserva la trazabilidad histórica; la matriz consolidada

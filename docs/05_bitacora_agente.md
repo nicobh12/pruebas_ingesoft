@@ -173,3 +173,48 @@ la corrección histórica `183c9ba`; no hubo modificaciones nuevas a los
 históricos ni al manifiesto. La revisión de estado limitó los cambios de esta
 consolidación a los artefactos documentales, matrices y pruebas nuevas
 post-build de las correcciones 07–10. No se publicó ningún cambio remoto.
+
+## 10. Corrección 11 — plan de carga y evidencia de rendimiento
+
+El plan fue presentado y aprobado antes de intervenir. Se conservaron
+intactas las cuatro pruebas históricas de rendimiento. La corrección amplió
+`tools/medir_rendimiento.py`, creó tres pruebas del arnés bajo
+`tests/post_build/test_performance_measurement.py` y registró siete filas
+post-build en ambas matrices de trazabilidad. No se modificó producción ni se
+implementó concurrencia o infraestructura externa.
+
+El medidor ahora reporta por escenario el volumen iniciado/completado/fallido,
+duración total, tasa observada, media, P95 de rango más próximo
+(`ceil(0.95*n)`), máxima, concurrencia y entorno. Los errores se contabilizan y
+se imprimen explícitamente. Se midió por separado la generación directa del
+`GeneradorComprobanteFake`; esa evidencia no incluye envío, renderizado PDF ni
+legibilidad visual. Las mediciones usan reloj de ejecución monotónico; el
+`RelojFijo` solo gobierna tiempo de dominio.
+
+En la única ejecución registrada, los cuatro lotes secuenciales completaron
+500 evaluaciones, 200 consultas, 200 registros de pago y 200 generaciones
+directas, sin fallos. Sus duraciones totales fueron 0,0260 s, 0,4330 s,
+0,0032 s y 0,0011 s, respectivamente; el detalle y las latencias están en
+`docs/04_validacion.md`. Son observaciones de una ejecución en memoria sobre un
+entorno compartido, no garantías de producción. El lote acelerado no demuestra
+500 evaluaciones por hora. El escenario sostenido de una hora (500 llegadas
+uniformes, una cada 7,2 s) quedó especificado, pero no se ejecutó; tampoco se
+midió disponibilidad del 99,5 %. El umbral RNF07 de 3 s permanece pendiente de
+aprobación.
+
+La suite automatizada aumenta de 154 a 157 pruebas: 125 históricas y 32
+post-build. La matriz consolidada aumenta de 154 a 161 escenarios, incluyendo
+cuatro ejecuciones de medición referenciadas al script. Las clasificaciones y
+mediciones de esta corrección son post-construcción y no se atribuyen al diseño
+de pruebas previo a la implementación original.
+
+Verificación de la corrección:
+
+| Comando / comprobación | Resultado |
+|---|---|
+| `python -m pytest -q` | 157 passed in 1.86s. |
+| `python -m unittest discover -s tools/tests -v` | 13 pruebas aprobadas. |
+| `python tools/verificar_suite_historica.py --allow-post-build` | Código 0; siete archivos post-build autorizados y suite histórica intacta. |
+| `git diff --check` | Sin errores. |
+| Comparación contra `3b45f08` | Sin diferencias en pruebas históricas, manifiesto ni matriz histórica. |
+| Matrices | 161 escenarios consolidados y 36 complementarios; identificadores únicos y referencias verificadas. |

@@ -19,8 +19,8 @@
 | Casos de uso | CU01 Registrar cliente, CU02 Solicitar crédito, CU03 Evaluar solicitud, CU04 Pagar cuota |
 | Enfoque | Arquitectura en capas con puertos y adaptadores, dominio puro y pruebas automatizadas con pytest |
 | Código | `src/domain`, `src/application`, `src/infrastructure`; solo biblioteca estándar de Python |
-| Pruebas | 125 históricas congeladas antes de construir; 29 escenarios post-construcción |
-| Resultado | 154/154 pruebas actuales en verde; V(G) verificada; rendimiento medido en entorno académico |
+| Pruebas | 125 históricas congeladas antes de construir; 32 pruebas automatizadas post-construcción; 4 escenarios de medición en herramienta |
+| Resultado | 157/157 pruebas actuales; matriz consolidada con 161 escenarios; V(G) verificada |
 | Repositorio | Commits `03c4fd4` (congelamiento), `a12ac4e` (construcción), `183c9ba` (corrección de aceptación), `6fb93a0` (validación) |
 
 **Resumen.** El trabajo implementa la cadena de originación y cobro de un microcrédito: registrar y validar al cliente, solicitar el crédito con reglas de cupo, evaluar el riesgo con listas restrictivas y centrales, y registrar, conciliar y reversar pagos. La construcción se guió por pruebas escritas antes del código —30 % de la rúbrica— y por una aplicación explícita de GRASP. El resultado es un backend determinista, sin dependencias externas. La matriz consolidada diferencia requisitos especificados y trazados, evidencia comprobada total o parcialmente y puntos pendientes de validación; una asociación en una matriz no se considera por sí sola prueba de cumplimiento.
@@ -524,18 +524,27 @@ escenario:
 
 | Operación | Requerimiento | Escenario | Muestras | Umbral | CP |
 |---|---|---|---:|---:|---|
-| Evaluar solicitud | RNF03, RNF01 | 500 evaluaciones en una ejecución; sin resultado perdido y p95 local < 30 s | 500 | 30 s | CP-CU03-030 |
-| Consultar “Mi crédito” | RNF07 | Consultas por cédula, p95 < 3 s | 200 | 3 s | CP-CU04-040 |
-| Registrar pago | RNF07 | Registros de pago, p95 < 3 s | 200 | 3 s | CP-CU04-041 |
-| Generar comprobante | RNF10 | 200 comprobantes generados en el adaptador de prueba; p95 local <30 s | 200 | 30 s | CP-CU04-042 |
+| Evaluar solicitud | RNF03, RNF01 | Lote acelerado de 500; sin resultado perdido y p95 local < 30 s | 500 | Duración real registrada; sin duración fija | CP-CU03-030 |
+| Consultar “Mi crédito” | RNF07 | Consultas por cédula, p95 < 3 s | 200 | Duración real registrada; sin duración fija | CP-CU04-040 |
+| Registrar pago | RNF07 | Registros de pago, p95 < 3 s | 200 | Duración real registrada; sin duración fija | CP-CU04-041 |
+| Registrar y generar comprobante | RNF10 | El caso histórico mide registro completo y verifica comprobantes | 200 | Duración real registrada; sin duración fija | CP-CU04-042 |
 
-El percentil se calcula ordenando las muestras y tomando el índice
-`round(0,95 × n) − 1`, no el promedio. Las pruebas son de **carga** (carga máxima
-esperada), no de **esfuerzo**: no se llevó el sistema al punto de falla porque el
-consolidado no define un umbral de esfuerzo. La prueba ejecuta 500 evaluaciones
-secuenciales en una ejecución; no demuestra throughput sostenido de 500 por
-hora ni disponibilidad. La mezcla 55/25/15/5 queda como perfil operacional
-`[VALIDAR]` para una prueba de producción; aquí se mide la latencia en memoria.
+Las cuatro pruebas históricas de rendimiento permanecen intactas. En ellas se
+conserva el cálculo histórico con `round(0,95 × n) − 1`; para los volúmenes 200
+y 500, coincide con la posición de rango más próximo. El medidor
+post-construcción usa `ceil(0,95 × n)` como posición basada en uno y registra
+muestras, operaciones iniciadas/completadas/fallidas, tiempo total, tasa,
+media, P95, máximo, concurrencia y entorno. Sus cuatro escenarios detallados,
+incluidas duración, llegada, umbrales y límites, están en
+[`docs/02_diseno_pruebas.md`](docs/02_diseno_pruebas.md).
+
+El escenario reproducible de RNF03 se define como una hora y 500 llegadas
+uniformes (una cada 7,2 s), concurrencia 1, con criterio de 500 completadas y
+ninguna fallida o perdida. Es un plan, no una ejecución de una hora. El lote
+acelerado no demuestra 500/h sostenidas ni disponibilidad del 99,5 %. No se
+implementó concurrencia porque los repositorios y adaptadores en memoria no
+permiten interpretar contención de infraestructura real. La mezcla 55/25/15/5
+permanece como perfil `[VALIDAR]`, no ejecutado.
 
 ### 6.7 Plan de pruebas de usuario
 
@@ -671,16 +680,16 @@ atribuir a las pruebas históricas una intención retrospectiva no documentada.
 
 | RNF | Casos o evidencia |
 |---|---|
-| RNF01 | CP-CU03-027, 030 |
+| RNF01 | CP-CU03-027, 030; CP-POST-PERF-004 |
 | RNF02 | CP-CU01-014 + inspección del adaptador de cifrado |
-| RNF03 | CP-CU03-030 |
+| RNF03 | CP-CU03-030; CP-POST-PERF-004 (lote acelerado, no mide hora sostenida) |
 | RNF04 | Verificación manual en Android 9+ |
 | RNF05 | CP-CU03-024 |
 | RNF06 | Verificación documental/CI |
-| RNF07 | CP-CU04-040, 041 |
+| RNF07 | CP-CU04-040, 041; CP-POST-PERF-005/006 (umbral de 3 s `[VALIDAR]`) |
 | RNF08 | CP-CU01-010, 014; CP-POST-008/009 (parcial, post-construcción) |
 | RNF09 | CP-CU02-028/029; CP-POST-025/026 (solo borrador backend; no acredita offline 24 h) |
-| RNF10 | CP-CU04-023, 042, 044 |
+| RNF10 | CP-CU04-023, 042, 044; CP-POST-PERF-007 (generación directa simulada, sin envío) |
 | RNF11 | CP-CU03-024; CP-CU04-032 |
 
 ### 8.3 Trazabilidad CU → clases → pruebas
@@ -717,7 +726,7 @@ La matriz completa, con una fila por caso, está en `tests/trazabilidad/matriz_c
 | Archivos del manifiesto | 27 |
 | Duración de la suite | ~0,5 s en el entorno académico |
 
-### 9.2 Rendimiento
+### 9.2 Rendimiento histórico
 
 | Escenario | p50 | p95 | Máximo | Umbral | Resultado |
 |---|---:|---:|---:|---:|---|
@@ -727,6 +736,26 @@ La matriz completa, con una fila por caso, está en `tests/trazabilidad/matriz_c
 | 200 comprobantes (RNF10) | 0,01 ms | 0,01 ms | 0,12 ms | 30 s | OK |
 
 Los tiempos son de una ejecución en memoria; no representan latencia de red, base de datos ni dispositivos reales.
+
+#### Medición post-construcción de la corrección 11
+
+Las mediciones nuevas usan `time.perf_counter`, concurrencia 1 y adaptadores en
+memoria, en Windows 11 / Python 3.13.2 sobre un equipo compartido. Se ejecutó
+una vez por escenario, sin calentamiento ni pausas. El percentil usa rango más
+próximo `ceil(0.95*n)`. La tasa es completadas/tiempo total.
+
+| Escenario | Muestras | Completadas/fallidas | Tiempo total | Tasa (ops/s) | Media | P95 | Máxima | Concurrencia | Alcance |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| Evaluar + notificar (simulado) | 500 | 500/0 | 0,0260 s | 19208,83 | 0,052 ms | 0,068 ms | 6,136 ms | 1 | Lote acelerado; no prueba 500/h sostenidas ni disponibilidad. |
+| Consultar créditos | 200 | 200/0 | 0,4330 s | 461,91 | 2,163 ms | 5,444 ms | 12,604 ms | 1 | Memoria; RNF07 <3 s continúa `[VALIDAR]`. |
+| Registrar pagos | 200 | 200/0 | 0,0032 s | 62617,41 | 0,016 ms | 0,022 ms | 0,238 ms | 1 | Flujo y comprobantes simulados; RNF07 <3 s continúa `[VALIDAR]`. |
+| Generar comprobante directamente | 200 | 200/0 | 0,0011 s | 174443,96 | 0,005 ms | 0,016 ms | 0,109 ms | 1 | `GeneradorComprobanteFake`; no mide envío, renderizado PDF ni legibilidad. |
+
+El escenario sostenido RNF03 (3600 s, 500 llegadas uniformes cada 7,2 s) está
+planificado, no ejecutado. Los resultados son mediciones locales del entorno
+académico, no garantías de producción ni evidencia de disponibilidad. El
+detalle de criterios, limitaciones y resultados se registra en
+[`docs/04_validacion.md`](docs/04_validacion.md).
 
 ### 9.3 Complejidad ciclomática
 
