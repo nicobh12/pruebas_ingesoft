@@ -146,7 +146,7 @@ añadieron pruebas duplicadas.
 
 | Tipo | Cobertura | Evidencia |
 |---|---|---|
-| RF | 26/26 con casos de prueba trazados | La matriz y la suite documentan los casos; la evidencia y sus limitaciones se consultan requisito por requisito. |
+| RF | 26/26 con asociaciones de casos de prueba | La asociación es trazabilidad, no prueba de satisfacción; la evidencia y sus limitaciones se revisan requisito por requisito. |
 | RNF | 11 especificados y trazados; validación heterogénea y parcial | Ver alcance por requisito abajo. La trazabilidad no equivale a cumplimiento. |
 
 Las descripciones siguientes transcriben el alcance documentado en
@@ -364,3 +364,25 @@ Las cuatro mediciones aceleradas completaron sus volúmenes sin fallos; no se
 ejecutó el plan sostenido de una hora ni una prueba de disponibilidad. Los
 umbrales de RNF07 siguen pendientes de aprobación, y las mediciones locales
 simuladas no se presentan como evidencia de producción.
+
+## 13. Validación final de consolidación — corrección 14
+
+Ejecución final el 4 de diciembre de 2026 en Windows / PowerShell, Python
+3.13.2 y pytest 9.2.0. La suite usa repositorios/adaptadores en memoria; no se
+usaron red, base de datos ni datos personales de usuarios.
+
+| Comando / comprobación | Resultado |
+|---|---|
+| `python -m pytest -v --junitxml=docs/evidencia/validacion_final.xml` | 157 aprobadas, 0 fallidas y 0 errores; duración reportada por pytest: 5,66 s. El atributo `time` del XML registra 2,893 s de tiempo de casos. |
+| `python -m unittest discover -s tools/tests -v` | 13 pruebas independientes, OK; 0,485 s. No se contabilizan como pruebas funcionales FinTech. |
+| `python tools/verificar_suite_historica.py --allow-post-build` | Código 0; suite histórica intacta respecto al estado corregido `183c9ba`, sin cambios históricos nuevos y siete archivos post-build reconocidos. |
+| `git diff --exit-code 3b45f08 -- tests ':!tests/post_build/**'` | Código 0; no hay diferencias en las pruebas históricas, manifiesto ni matriz histórica respecto a `3b45f08`. |
+| `git diff --check` | Sin errores tras retirar el espacio final de la fecha en `TRABAJO_FINAL.md`. |
+| Informe JUnit | XML parseado correctamente: 157 casos, 0 fallos/errores. El nombre del equipo se sustituyó por `local`; el escaneo no encontró secretos ni rutas/nombres personales innecesarios. |
+
+El tiempo agregado de pytest y el tiempo de casos registrado en JUnit corresponden
+a mediciones distintas del mismo comando; se informan ambos sin tratarlos como
+una sola métrica. La evidencia está en
+[`evidencia/validacion_final.xml`](evidencia/validacion_final.xml). Esta
+validación automatizada no cambia el alcance: no demuestra la carga sostenida
+de RNF03, disponibilidad, desempeño de producción ni integraciones externas.

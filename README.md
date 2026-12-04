@@ -7,9 +7,25 @@
 | 0. Selección de casos de uso | Completada y aprobada | CU01 Registrar cliente, CU02 Solicitar crédito, CU03 Evaluar solicitud, CU04 Pagar cuota. |
 | 1. Especificación y diseño GRASP | Completada y aprobada | [`docs/01_diseno_grasp.md`](docs/01_diseno_grasp.md) |
 | 2. Diseño de pruebas y `tests/` congelados | Completada y aprobada | [`docs/02_diseno_pruebas.md`](docs/02_diseno_pruebas.md), matriz histórica y [`docs/trazabilidad_consolidada.csv`](docs/trazabilidad_consolidada.csv). |
-| 3. Construcción con el agente | Completada; 125/125 en verde | `src/` completo y [`docs/03_reporte_fase3.md`](docs/03_reporte_fase3.md). |
-| 4. Validación | Completada; 125/125 y rendimiento medido | [`docs/04_validacion.md`](docs/04_validacion.md). |
-| 5. Informe final | Completada; pendiente aprobación de entrega | [`TRABAJO_FINAL.md`](TRABAJO_FINAL.md) con las 11 secciones y [`docs/05_bitacora_agente.md`](docs/05_bitacora_agente.md). |
+| 3. Construcción con el agente | Estado histórico: 125/125 después de la corrección `183c9ba` | `src/` y [`docs/03_reporte_fase3.md`](docs/03_reporte_fase3.md); no refleja las ampliaciones posteriores. |
+| 4. Validación | Histórica y post-construcción; 157 pruebas pytest en la validación final | [`docs/04_validacion.md`](docs/04_validacion.md). |
+| 5. Informe final | Consolidado con evidencia, limitaciones y rúbrica | [`TRABAJO_FINAL.md`](TRABAJO_FINAL.md) y [`docs/05_bitacora_agente.md`](docs/05_bitacora_agente.md). |
+
+## Estado consolidado
+
+- **157 pruebas pytest:** 125 pruebas históricas corregidas y 32 post-build.
+  De las post-build, 29 prueban comportamiento FinTech y 3 prueban el arnés de
+  medición; estas últimas no se presentan como funcionalidad del sistema.
+- **13 pruebas independientes** de `tools/tests/`, fuera de la suite FinTech.
+- **154 pruebas de comportamiento FinTech** en total; las cuatro pruebas de
+  rendimiento históricas se ejecutan en memoria.
+- **161 filas** en la matriz consolidada: 157 pruebas y cuatro escenarios del
+  script de medición. La matriz complementaria tiene 36 filas post-build.
+- Las etiquetas de estado histórico y la excepción de `183c9ba` se describen
+  en [`docs/registro_estados_historicos.md`](docs/registro_estados_historicos.md).
+- El informe principal es [`TRABAJO_FINAL.md`](TRABAJO_FINAL.md); la bitácora
+  y los reportes de fase conservan el carácter retrospectivo o histórico que
+  corresponde a su etapa.
 
 ## Contenido de la Fase 1
 
@@ -30,9 +46,11 @@
 - `tests/FROZEN.sha256` con 27 archivos congelados.
 - Commit de congelamiento: `03c4fd4` (solo `tests/`).
 - La matriz histórica [`tests/trazabilidad/matriz_cp.csv`](tests/trazabilidad/matriz_cp.csv)
-  permanece intacta. La matriz consolidada
-  [`docs/trazabilidad_consolidada.csv`](docs/trazabilidad_consolidada.csv) reúne
-  sus 125 casos y 29 escenarios post-construcción, con estado y alcance de evidencia.
+  permanece intacta respecto a `3b45f08`. La matriz consolidada
+  [`docs/trazabilidad_consolidada.csv`](docs/trazabilidad_consolidada.csv)
+  contiene 161 filas, con estado y alcance de evidencia. La matriz
+  [`docs/trazabilidad_ampliaciones_post_build.csv`](docs/trazabilidad_ampliaciones_post_build.csv)
+  complementa la histórica con 36 filas post-build.
 
 En la Fase 2 la suite estaba deliberadamente en rojo: `src/` todavía no existía.
 Ese fue el estado esperado. La primera iteración de la Fase 3 construyó el
@@ -54,25 +72,32 @@ histórico distingue la suite original de la corregida.
 
 ## Contenido de la Fase 4
 
-- `python -m pytest -q`: 125/125 en verde.
-- 125 IDs únicos; 62 unidad, 43 componente, 12 sistema, 4 rendimiento y 4
-  aceptación.
-- Rendimiento medido con `python tools/medir_rendimiento.py`: p95 muy por debajo
-  de los umbrales en el entorno académico en memoria.
-- Recalculo de V(G) por aristas−nodos+2, regiones y predicados+1 para las cinco
-  operaciones medidas.
+- La validación inicial obtuvo 125/125; ampliaciones posteriores elevaron
+  pytest a 157/157. El resultado actual y su XML están referenciados en
+  [`docs/04_validacion.md`](docs/04_validacion.md) y `docs/evidencia/`.
+- La suite histórica mantiene su distribución original: 62 unidad, 43
+  componente, 12 sistema, 4 rendimiento y 4 aceptación.
+- Rendimiento post-build medido una vez por lote con adaptadores en memoria;
+  no demuestra carga sostenida de 500 evaluaciones/hora ni disponibilidad.
+- Corrección 12: cinco CFG recalculados por aristas−nodos+2 y decisiones+1;
+  `Pago.confirmar` queda en V(G)=4. Los grafos y caminos están en el diseño de
+  pruebas y `docs/diagramas/`.
 - Trazabilidad de los 26 RF y 11 RNF; el estado de evidencia distingue pruebas,
   evidencia parcial/simulada, verificaciones externas y pendientes de validación.
 - Detalle en [`docs/04_validacion.md`](docs/04_validacion.md).
 
 ## Contenido de la Fase 5
 
-- [`TRABAJO_FINAL.md`](TRABAJO_FINAL.md) con las 11 secciones: portada,
+- [`TRABAJO_FINAL.md`](TRABAJO_FINAL.md) con el informe consolidado: portada,
   introducción, CU justificados, GRASP, implementación, estrategia, diseño de
   pruebas por CU, matriz de trazabilidad, resultados, conclusiones y anexos.
-- 5 bloques Mermaid nuevos validados con `@mermaid-js/mermaid-cli`; los 14 del
-  diseño original ya estaban renderizados.
-- Resultados finales: 125/125, `Congelamiento intacto.`, V(G) y percentiles.
+- 19 diagramas renderizados: 14 de diseño y cinco grafos CFG de corrección 12.
+- Validación final: 157 pruebas pytest y 13 pruebas de herramientas
+  independientes; el verificador histórico distingue la corrección de
+  `183c9ba` y permite solo ampliaciones bajo `tests/post_build/`.
+- La suite funcional FinTech suma 154 escenarios de comportamiento: CU01 22,
+  CU02 45, CU03 33 y CU04 54. Las 3 pruebas restantes de pytest prueban el
+  arnés de medición, no funcionalidad del sistema.
 - Balance del agente, correcciones y recomendaciones en
   [`docs/05_bitacora_agente.md`](docs/05_bitacora_agente.md).
 - Portada con `[COMPLETAR: nombres y códigos]` hasta que el grupo los confirme.
@@ -80,9 +105,10 @@ histórico distingue la suite original de la corregida.
 Comandos:
 
 ```powershell
-python -m pytest -q
+python -m pytest -v --junitxml=docs/evidencia/validacion_final.xml
+# El modo estricto informa agregados post-build como diferencias.
 python tools/verificar_congelamiento.py
-python tools/verificar_suite_historica.py
+python tools/verificar_suite_historica.py --allow-post-build
 python -m unittest discover -s tools/tests -v
 ```
 
@@ -91,6 +117,8 @@ compara con el commit original `03c4fd4` y reconoce por separado el estado
 corregido de `183c9ba`. Para actualizar deliberadamente solo el manifiesto
 vigente, use `python tools/congelar_pruebas.py --update-current`. El manifiesto
 original se recupera desde Git y no se sobrescribe con ese comando.
+El verificador estricto reporta las ampliaciones post-build como agregados; el
+modo `--allow-post-build` es el que se usa para la validación consolidada.
 
 ## Diagramas
 
@@ -103,7 +131,8 @@ Get-ChildItem docs/diagramas/*.mmd | ForEach-Object {
 }
 ```
 
-Los 14 diagramas fueron renderizados con `@mermaid-js/mermaid-cli` sin errores.
+Los 14 diagramas de diseño inicial y los cinco grafos CFG de corrección 12
+fueron renderizados con `@mermaid-js/mermaid-cli` sin errores.
 
 ## Orden de trabajo
 

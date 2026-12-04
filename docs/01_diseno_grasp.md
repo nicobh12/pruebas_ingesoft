@@ -1411,7 +1411,7 @@ classDiagram
 El diseño y la matriz vinculan los 11 RNF con casos y verificaciones previstas;
 esa trazabilidad no equivale a validación efectiva. La fuente normativa original
 de los RNF no está disponible en el repositorio. Los estados y el alcance de la
-evidencia obtenida se detallan en [`docs/04_validacion.md`](docs/04_validacion.md).
+evidencia obtenida se detallan en [`04_validacion.md`](04_validacion.md).
 
 ---
 

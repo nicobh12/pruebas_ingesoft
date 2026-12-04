@@ -366,10 +366,24 @@ coinciden con el rango más próximo, aunque no se les atribuye retrospectivamen
 el nuevo helper.
 
 La corrección 11 agrega tres pruebas automatizadas post-build del arnés y cuatro
-escenarios ejecutables de medición. La suite contiene ahora 157 pruebas (125
-históricas y 32 post-build); la matriz consolidada contiene 161 escenarios
-porque también registra los cuatro escenarios del script, que no son nodos
-pytest.
+escenarios ejecutables de medición. La recolección vigente contiene 157 pruebas
+pytest: 125 históricos y 32 post-build. De los 32, 29 comprueban
+comportamiento FinTech (7 RF09, 12 particiones/límites y 10 sistema) y 3
+prueban el arnés de medición; esos tres no se presentan como pruebas
+funcionales del sistema. Las 13 pruebas de `tools/tests/` son otra suite
+independiente y tampoco se cuentan en pytest funcional.
+
+| Grupo ejecutado | Unidad | Componente | Sistema | Rendimiento | Aceptación | Total |
+|---|---:|---:|---:|---:|---:|---:|
+| Históricas corregidas | 62 | 43 | 12 | 4 | 4 | 125 |
+| Post-build de comportamiento FinTech | 7 | 8 | 14 | 0 | 0 | 29 |
+| Post-build del arnés de medición | 3 | 0 | 0 | 0 | 0 | 3 |
+| **Pruebas pytest actuales** | **72** | **51** | **26** | **4** | **4** | **157** |
+
+La matriz consolidada contiene 161 filas de escenarios: las 157 pruebas
+recolectadas más cuatro escenarios de medición del script, que no son nodos
+pytest. La matriz complementaria contiene 36 filas post-build (32 pruebas y
+cuatro ejecuciones/escenarios de medición).
 
 **Ejecución de la corrección 08:** los 10 escenarios nuevos aprobaron; la
 regresión completa obtuvo 154 pruebas aprobadas. El verificador

@@ -7,7 +7,7 @@
 - Juan Fernando Cano Duque
 
 **Docente:** Alejandro Ospina Mejía  
-**Fecha:** 3 de diciembre de 2026    
+**Fecha de consolidación:** 4 de diciembre de 2026
 
 ---
 
@@ -19,11 +19,11 @@
 | Casos de uso | CU01 Registrar cliente, CU02 Solicitar crédito, CU03 Evaluar solicitud, CU04 Pagar cuota |
 | Enfoque | Arquitectura en capas con puertos y adaptadores, dominio puro y pruebas automatizadas con pytest |
 | Código | `src/domain`, `src/application`, `src/infrastructure`; solo biblioteca estándar de Python |
-| Pruebas | 125 históricas congeladas antes de construir; 32 pruebas automatizadas post-construcción; 4 escenarios de medición en herramienta |
-| Resultado | 157/157 pruebas actuales; matriz consolidada con 161 escenarios; V(G) verificada |
-| Repositorio | Commits `03c4fd4` (congelamiento), `a12ac4e` (construcción), `183c9ba` (corrección de aceptación), `6fb93a0` (validación) |
+| Pruebas | 125 históricas corregidas; 29 pruebas post-build de comportamiento; 3 pruebas post-build del arnés de medición; 13 pruebas independientes de herramientas |
+| Resultado | 157 pruebas pytest; 154 pruebas de comportamiento FinTech; matriz con 161 escenarios; cinco V(G) verificadas |
+| Repositorio | Hitos: `03c4fd4`, `a12ac4e`, `183c9ba`, `3b45f08`; correcciones posteriores y sus commits se enumeran en el anexo C |
 
-**Resumen.** El trabajo implementa la cadena de originación y cobro de un microcrédito: registrar y validar al cliente, solicitar el crédito con reglas de cupo, evaluar el riesgo con listas restrictivas y centrales, y registrar, conciliar y reversar pagos. La construcción se guió por pruebas escritas antes del código —30 % de la rúbrica— y por una aplicación explícita de GRASP. El resultado es un backend determinista, sin dependencias externas. La matriz consolidada diferencia requisitos especificados y trazados, evidencia comprobada total o parcialmente y puntos pendientes de validación; una asociación en una matriz no se considera por sí sola prueba de cumplimiento.
+**Resumen.** El trabajo implementa la cadena de originación y cobro de un microcrédito: registrar y validar al cliente, solicitar el crédito con reglas de cupo, evaluar el riesgo con listas restrictivas y centrales, y registrar, conciliar y reversar pagos. La suite original se diseñó y congeló antes de construir; más adelante hubo una excepción documentada que corrigió la preparación de dos pruebas de aceptación sin cambiar sus aserciones. Las ampliaciones posteriores se identifican como post-build. El backend usa adaptadores en memoria y no integra servicios externos reales. La matriz consolidada distingue requisitos especificados, trazados, comprobados total o parcialmente y pendientes; una asociación en una matriz no demuestra por sí sola el cumplimiento.
 
 ---
 
@@ -55,9 +55,9 @@ Demostrar, con artefactos verificables, que los cuatro casos de uso seleccionado
 |---|---|---|
 | 0. Selección | CU01–CU04 justificados | Cadena originación→cobro trazada a RF/RNF; la cobertura comprobada se evalúa por separado |
 | 1. Especificación y diseño | `docs/01_diseno_grasp.md` | DSS, clases, GRASP y trazabilidad; diagramas renderizados |
-| 2. Pruebas antes de construir | `docs/02_diseno_pruebas.md`, `tests/`, `tests/FROZEN.sha256` | 125 IDs únicos, suite roja por imports, manifiesto y commit solo de `tests/` |
-| 3. Construcción | `src/` | Código solo stdlib; pruebas sin modificar salvo corrección aprobada y justificada |
-| 4. Validación | `docs/04_validacion.md` | 125/125, V(G), percentiles y salvedades externas |
+| 2. Pruebas antes de construir | `docs/02_diseno_pruebas.md`, `tests/`, `tests/FROZEN.sha256` | 125 IDs; congelamiento original `03c4fd4`; la excepción posterior está documentada en `183c9ba`. |
+| 3. Construcción | `src/` | Código solo stdlib; primera iteración sin cambios de pruebas; después se corrigieron dos preparaciones con aprobación. |
+| 4. Validación | `docs/04_validacion.md` | La fase inicial reportó 125/125; la validación final de ampliaciones es 157 pruebas pytest, con salvedades externas. |
 | 5. Informe | `TRABAJO_FINAL.md` | Este documento |
 
 ### 2.5 Convenciones
@@ -262,7 +262,9 @@ classDiagram
     Pago "1" --> "1..*" Cuota
 ```
 
-El diagrama completo, con servicios, puertos y dependencias, está en `docs/01_diseno_grasp.md`; sus 14 diagramas Mermaid fueron renderizados sin errores.
+El diagrama completo, con servicios, puertos y dependencias, está en
+`docs/01_diseno_grasp.md`; sus 14 diagramas Mermaid iniciales y los cinco
+grafos CFG agregados en la corrección 12 fueron renderizados sin errores.
 
 ### 4.3 Aplicación de GRASP por caso de uso
 
@@ -414,8 +416,7 @@ incluida la condición de continuación del `for` de `Pago.confirmar`.
 
 ```powershell
 python -m pytest -q
-python tools/verificar_congelamiento.py
-python tools/verificar_suite_historica.py
+python tools/verificar_suite_historica.py --allow-post-build
 python -m unittest discover -s tools/tests -v
 python tools/medir_rendimiento.py
 ```
@@ -472,7 +473,7 @@ El congelamiento se materializó con:
 
 La suite se ejecutó en rojo antes de existir `src/`, con `ModuleNotFoundError: No module named 'src'`; ese fue el estado esperado de la Fase 2.
 
-### 6.2 Niveles y cantidades
+### 6.2 Niveles y cantidades de la suite histórica corregida
 
 | Nivel | Casos | Propósito |
 |---|---:|---|
@@ -481,7 +482,24 @@ La suite se ejecutó en rojo antes de existir `src/`, con `ModuleNotFoundError: 
 | Sistema | 12 | Controlador + sistema completo en memoria. |
 | Rendimiento | 4 | RNF01, RNF03, RNF07 y RNF10. |
 | Aceptación | 4 | Contrato observable de CU02 y CU04. |
-| **Total** | **125** | 125 IDs únicos, 0 duplicados. |
+| **Total histórico** | **125** | 125 IDs únicos. La modificación histórica de dos pruebas y del manifiesto en `183c9ba` se reconoce como excepción. |
+
+### 6.2.1 Conteo consolidado vigente
+
+| Origen | Unidad | Componente | Sistema | Rendimiento | Aceptación | Total |
+|---|---:|---:|---:|---:|---:|---:|
+| Históricas corregidas | 62 | 43 | 12 | 4 | 4 | 125 |
+| Post-build de comportamiento FinTech | 7 | 8 | 14 | 0 | 0 | 29 |
+| Post-build del arnés de medición | 3 | 0 | 0 | 0 | 0 | 3 |
+| **Total pytest** | **72** | **51** | **26** | **4** | **4** | **157** |
+
+Las 154 pruebas de comportamiento FinTech se distribuyen así: CU01 22, CU02
+45, CU03 33 y CU04 54. Las 3 pruebas restantes verifican la instrumentación
+del arnés de medición, no funcionalidad del sistema. Por separado,
+`tools/tests/` contiene 13 pruebas de herramientas; no se suman a pytest ni a
+la suite funcional. La matriz consolidada contiene 161 escenarios: las 157
+pruebas y cuatro escenarios del script de medición; la matriz complementaria
+contiene 36 filas post-build (32 pruebas y cuatro escenarios de medición).
 
 ### 6.3 Técnicas aplicadas
 
@@ -512,9 +530,17 @@ La suite se ejecutó en rojo antes de existir `src/`, con `ModuleNotFoundError: 
 
 No se usa `datetime.now()`, `random`, red ni base de datos en la suite. Cada prueba crea su propio sistema.
 
-### 6.5 Matriz completa
+### 6.5 Matriz histórica
 
-La matriz completa de 125 filas está en `tests/trazabilidad/matriz_cp.csv`, con columnas CP, CU, nivel, RF/RNF y prueba. La sección 8 resume la trazabilidad por requerimiento.
+La matriz histórica de 125 filas está en
+[`tests/trazabilidad/matriz_cp.csv`](tests/trazabilidad/matriz_cp.csv), con
+columnas CP, CU, nivel, RF/RNF y prueba. Está intacta respecto a `3b45f08`;
+no es una matriz inmutable desde el congelamiento inicial, pues las dos
+preparaciones de aceptación se editaron en `183c9ba`. La matriz
+[`docs/trazabilidad_ampliaciones_post_build.csv`](docs/trazabilidad_ampliaciones_post_build.csv)
+contiene 36 filas posteriores; la
+[`docs/trazabilidad_consolidada.csv`](docs/trazabilidad_consolidada.csv)
+contiene 161 escenarios. La sección 8 resume la trazabilidad por requisito.
 
 ### 6.6 Plan de rendimiento y esfuerzo
 
@@ -710,7 +736,7 @@ La matriz completa, con una fila por caso, está en `tests/trazabilidad/matriz_c
 
 ## 9. Resultados
 
-### 9.1 Ejecución
+### 9.1 Ejecución histórica de la Fase 3
 
 ```text
 125 tests collected
@@ -721,7 +747,7 @@ La matriz completa, con una fila por caso, está en `tests/trazabilidad/matriz_c
 
 | Indicador | Resultado |
 |---|---|
-| Casos ejecutados | 125/125 |
+| Casos ejecutados en el cierre de Fase 3 | 125/125 |
 | IDs únicos | 125/125 |
 | Duplicados | 0 |
 | Congelamiento | `Congelamiento intacto.` |
@@ -805,10 +831,18 @@ centavo).
 
 ### 9.4 Cobertura
 
-- **RF:** 26/26 con casos de prueba trazados; la existencia de casos no implica que toda evidencia sea completa.
-- **RNF:** los 11 están trazados a casos y métodos de verificación, pero no todos están validados. La matriz consolidada y [`docs/04_validacion.md`](docs/04_validacion.md) distinguen la evidencia obtenida y sus límites.
-- **Pendientes externos o de validación:** RNF02 (cifrado real), RNF04 (Android 9+/2 GB), RNF05 (retención de cinco años), RNF06 (barrera CI/CD), RNF09 (24 h offline) y RNF11 (almacenamiento append-only durable).
+- **Especificados:** el proyecto documenta 26 RF y 11 RNF tomados del consolidado disponible. La fuente normativa original no está en el repositorio.
+- **Trazados:** 26/26 RF y 11/11 RNF tienen asociaciones documentales; esto no equivale a cobertura probada ni a satisfacción.
+- **Comprobados mediante pruebas:** algunos comportamientos funcionales observables en los niveles descritos por la matriz consolidada. El resultado depende del escenario y su oráculo.
+- **Comprobados parcialmente o mediante simulación:** cifrado y compresión con dobles, rendimiento local, contratos de notificación, bitácora/eventos en memoria y la carga acelerada.
+- **Pendientes de validación externa o normativa:** RNF02 (AES/TLS real), RNF04 (Android/dispositivo), RNF05/RNF11 (retención y almacenamiento durables), RNF06 (CI/CD), RNF09 (persistencia offline), sesiones de usuarios y aprobación de negocio. RNF03 no tiene prueba sostenida de una hora ni medición de disponibilidad.
+- **Reglas pendientes:** RF11 requiere confirmar el alcance de inmutabilidad; RF26 requiere confirmar calendario y días hábiles; tampoco se confirmaron `monto_conciliado`, conciliación por montos distintos ni otras reglas de validación del pago.
 - **Mediciones locales parciales:** RNF01, RNF03, RNF07 y RNF10. El umbral de RNF07 continúa `[VALIDAR]`; no se midió disponibilidad del 99,5 %.
+
+La matriz consolidada conserva los estados “especificado”, “trazado”,
+“comprobado mediante pruebas”, “comprobado parcialmente”, “simulado” y
+“pendiente de validación” por escenario. No se asigna a los RF/RNF un
+porcentaje de satisfacción a partir del porcentaje de pruebas aprobadas.
 
 ### 9.5 Pruebas de usuario
 
@@ -825,81 +859,130 @@ cantidades.
 
 ### 9.6 Hallazgo corregido
 
-En la primera ejecución de la Fase 3 fallaron `CP-CU04-044` y `CP-CU04-045` porque registraban dos veces el mismo documento y contradecían `CP-CU01-013`, que exige `DocumentoDuplicado`. Con aprobación del usuario se eliminó la llamada redundante a `registrar_cliente` en esas dos pruebas, sin relajar aserciones, y se regeneró el manifiesto. El detalle está en `docs/03_reporte_fase3.md`.
+En la primera ejecución de la Fase 3 fallaron `CP-CU04-044` y `CP-CU04-045`
+durante la preparación: `preparar_credito` volvía a registrar el documento
+`1000000001`, y `ServicioRegistroCliente` lanzó `DocumentoDuplicado`. Las
+aserciones de ambos casos no llegaron a ejecutarse. La causa fue la preparación
+redundante de las pruebas, no el flujo de producción; permitir el duplicado
+habría contradicho CP-CU01-013.
+
+Con aprobación del usuario, `183c9ba` retiró la llamada repetida de las dos
+pruebas y un import, regeneró `tests/FROZEN.sha256` y conservó las aserciones.
+Esta fue una excepción histórica al congelamiento original. La suite resultó
+125/125 después, según el reporte de fase 3. No se dispone de las trazas
+originales de esa primera ejecución; las trazas individuales que se conservan
+son reproducciones posteriores de `a12ac4e`, diferenciadas en
+[`docs/05_bitacora_agente.md`](docs/05_bitacora_agente.md) y
+[`docs/evidencia/reproduccion_a12ac4e/`](docs/evidencia/reproduccion_a12ac4e/).
 
 ### 9.7 Correspondencia con la rúbrica
 
-| Criterio | Peso | Evidencia |
-|---|---:|---|
-| Especificación | 15 % | `docs/01_diseno_grasp.md`; secciones 3 y 4 de este informe. |
-| Pruebas antes de construir | 30 % | `docs/02_diseno_pruebas.md`; commit `03c4fd4`; `tests/FROZEN.sha256`; 125 IDs. |
-| Rendimiento, usuario y camino | 15 % | Secciones 6.6, 6.7 y 9.3; `tests/performance/`, `tests/acceptance/`, percentiles y criterios. |
-| Construcción con agente | 15 % | Sección 5.6; `docs/05_bitacora_agente.md`; `src/` completo, GRASP comentado, sin dependencias externas. |
-| Validación | 15 % | 125/125, V(G), congelamiento, `docs/04_validacion.md`. |
-| Recomendaciones | 10 % | Secciones 10.2 y 10.3. |
+| Criterio | Peso | Estado | Evidencia | Limitación |
+|---|---:|---|---|---|
+| Especificación (I–III) | 15 % | Parcial | CU01–CU04, RF/RNF y GRASP en `docs/01_diseno_grasp.md`; matrices. | Falta confirmación normativa de RF11, RF26, montos y conciliación; trazabilidad no es validación. |
+| Pruebas antes de construir (IV) | 30 % | Parcial | `03c4fd4`, manifiesto original y 125 casos históricos; comparación con `a12ac4e`. | En `183c9ba` se modificaron dos preparaciones de aceptación y se regeneró el manifiesto: excepción al congelamiento; las ampliaciones son post-build. |
+| Rendimiento, usuario y caminos | 15 % | Parcial | Plan de carga, mediciones locales, pruebas de aceptación automatizadas, cinco CFG y caminos en `docs/02_diseno_pruebas.md`. | Sin sesiones alfa/beta reales, carga sostenida de una hora, disponibilidad ni validación externa; la ruta de cero iteraciones de Pago no es estado válido. |
+| Construcción con agente | 15 % | Parcial | `src/`, commit `a12ac4e`, reporte de fase 3 y bitácora. | Las dos preparaciones redundantes generaron fallos antes de aserciones; el agente requiere revisión humana y una excepción de pruebas fue necesaria. |
+| Validación | 15 % | Parcial | Suite final, verificador histórico, matriz, XML y mediciones reproducibles en el entorno académico. | No acredita producción, integraciones externas, cifrado real ni todos los RNF; la herramienta de pruebas se informa por separado. |
+| Recomendaciones y conclusiones | 10 % | Cumple en contenido documental | Sección 10: balance, aprendizajes, recomendaciones y límites vinculados a evidencia. | No es una calificación ni aprobación académica; no se asigna puntaje numérico. |
 
 ---
 
 ## 10. Conclusiones
 
-### 10.1 Conclusiones
+### 10.1 A. Qué funcionó
 
-1. **La cadena CU01–CU04 representa el flujo principal del negocio.** La trazabilidad relaciona los casos con 26 RF y 11 RNF; la matriz consolidada informa qué evidencia los comprueba, los comprueba parcialmente o los deja pendientes, sin equiparar asociación con cumplimiento.
-2. **El orden pruebas-antes-de-código fue verificable.** El commit de congelamiento, el manifiesto de 27 archivos y la suite inicialmente roja demuestran que el código se construyó después.
-3. **GRASP se aplicó con trazabilidad.** Controller, Creator, Information Expert, Polymorphism, Pure Fabrication, Indirection, Protected Variations, Low Coupling y High Cohesion tienen clase, operación y justificación.
-4. **El diseño es determinista y testeable.** Reloj, IDs, KYC, OTP, listas, centrales, notificaciones, comprobantes y eventos se inyectan; no hay red, azar ni estado global.
-5. **La validación es reproducible.** 125/125, V(G) coincidente por tres métodos y percentiles medidos; las limitaciones externas están declaradas.
-6. **La corrección de las dos pruebas de aceptación se hizo con gobierno.** No se relajó ninguna aserción; se eliminó una preparación redundante y se regeneró el manifiesto con aprobación.
+- **Diseño previo de pruebas y orden de trabajo:** Git sitúa el congelamiento
+  `03c4fd4` antes de la implementación `a12ac4e`. La suite inicial estuvo en
+  rojo por la ausencia esperada de `src/`.
+- **Preservación de evidencia:** los estados `03c4fd4`, `a12ac4e`, `183c9ba`
+  y `3b45f08` se identifican con referencias Git; el verificador separa la
+  suite inicial, la corrección histórica y las ampliaciones post-build.
+- **TDD acotado:** la corrección de RF09 agregó siete pruebas antes del cambio
+  correspondiente; el registro documenta RED y luego GREEN sin relajar sus
+  oráculos.
+- **Dobles de prueba:** reloj, OTP, KYC, centrales, notificación, compresor,
+  cifrador y repositorios en memoria habilitaron escenarios deterministas e
+  integrados sin afirmar que los proveedores reales fueron probados.
+- **Trazabilidad y regresión:** las matrices histórica, complementaria y
+  consolidada permiten seguir requisitos y escenarios; pytest y las pruebas
+  independientes de herramientas validan la regresión y el mecanismo de
+  integridad.
 
-### 10.2 Balance del trabajo con el agente
+### 10.2 B. Qué no funcionó o presentó limitaciones
 
-**Pruebas que pasaron a la primera.** En la primera ejecución de la Fase 3
-pasaron **123 de 125** casos. Fallaron `CP-CU04-044` y `CP-CU04-045`; tras la
-corrección aprobada de la preparación de esas dos pruebas, la suite quedó en
-**125/125**. No fue necesario corregir código de producción para esos dos casos.
+- `CP-CU04-044` y `CP-CU04-045` preparaban dos veces el mismo documento por el
+  contrato de `preparar_credito`. La excepción `DocumentoDuplicado` ocurrió
+  antes de las aserciones, y fue necesaria una corrección autorizada de dos
+  pruebas y del manifiesto.
+- La suite histórica inicial no cubría suficientemente algunas particiones y
+  fronteras; la corrección 07 añadió 12 escenarios posteriores sin
+  retroproyectarlos como diseño previo.
+- El análisis inicial de `Pago.confirmar` trató el recorrido como acción
+  compuesta y omitió su condición de ciclo. El análisis retrospectivo corrigió
+  V(G) de 3 a 4; no fue un defecto funcional de producción.
+- Reglas de negocio continúan ambiguas o pendientes: inmutabilidad RF11,
+  calendario de RF26, `monto_conciliado`, conciliación por montos distintos y
+  validaciones de monto. No se fabricaron oráculos para cerrarlas.
+- Adaptadores simulados, mediciones aceleradas y pruebas en memoria no
+  demuestran cifrado, persistencia, throughput sostenido, disponibilidad ni
+  resultados con usuarios reales.
 
-**Defectos que encontraron las pruebas.** El hallazgo no fue un defecto de
-`src/`, sino una contradicción en las pruebas: ambas registraban dos veces el
-documento `1000000001` porque `preparar_credito` ya registra al cliente, y eso
-chocaba con `CP-CU01-013`, que exige `DocumentoDuplicado`. Las pruebas también
-actuaron como red de seguridad para no romper cupo, listas, scoring, mora ni
-reversión al construir. En esta ejecución no apareció un defecto de producción
-adicional; afirmar lo contrario sería inventar evidencia.
+### 10.3 C. Qué haríamos diferente
 
-**Qué hizo bien OpenCode.** Implementó los cuatro casos con biblioteca estándar,
-respetó las pruebas congeladas, mantuvo la V(G) declarada, conservó el dominio
-puro y dejó comentarios GRASP en las operaciones y servicios.
+1. Revisar fixtures, helpers y efectos secundarios de cada preparación antes
+   de congelar aceptación; ejecutar un recorrido de prueba de las preparaciones.
+2. Confirmar con negocio los requisitos y oráculos normativos antes de
+   implementar reglas sensibles; registrar `[VALIDAR]` sin convertirlo en una
+   decisión implícita.
+3. Hacer revisión humana de los grafos contra el flujo real del código,
+   incluyendo ciclos y ramas, antes de fijar V(G) en el diseño.
+4. Conservar prompts, planes y aprobaciones originales en un registro
+   versionado, con procedencia y revisión de privacidad; marcar explícitamente
+   las síntesis retrospectivas.
+5. Desde el diseño inicial, separar medición real, simulación, reloj de dominio,
+   adaptadores en memoria y validación externa.
 
-**En qué se equivocó y qué se corrigió.** En la Fase 2 escribió dos pruebas de
-aceptación con una preparación redundante que no consideró el contrato de
-`preparar_credito`; el error solo se vio al ejecutar. Se eliminó la llamada
-redundante, se retiró un import sin uso y se regeneró el manifiesto, con
-aprobación y sin relajar aserciones.
+### 10.4 D. Qué aprendimos sobre el agente
 
-**Qué haríamos distinto.** Ejecutar un “dry run” de aceptación contra dobles
-mínimos antes de congelar; añadir una comprobación automática de fixtures
-duplicados; y revisar por separado las pruebas que preparan datos de las que
-verifican el flujo. También conviene escribir en la consigna que ninguna prueba
-debe volver a registrar un documento que ya crea un helper.
+- El agente puede acelerar la elaboración de diseños, pruebas, código y
+  documentación.
+- También puede preparar pruebas incorrectamente o interpretar de forma
+  incompleta un requisito; el caso documentado son los dos registros
+  redundantes, no se atribuyen otros errores no respaldados.
+- Una suite aprobada no demuestra por sí sola que todos los requisitos estén
+  satisfechos. La independencia de la prueba y la calidad de su oráculo son
+  esenciales.
+- El agente no reemplaza la revisión humana, la confirmación normativa ni la
+  aceptación de negocio. La responsabilidad de esas decisiones permanece en
+  los estudiantes.
 
-### 10.3 Recomendaciones
+### 10.5 Recomendaciones académicas
 
-1. **Reemplazar los adaptadores en memoria por adaptadores de producción** para base de datos, KYC, OTP, SMS/WhatsApp, PSE, centrales y SARLAFT, manteniendo los mismos puertos.
-2. **Auditar seguridad y cifrado real.** RNF02 exige AES-256 en reposo y TLS 1.3 en tránsito; el entorno académico solo prueba el puerto con un cifrador simulado.
-3. **Validar en dispositivos Android 9+ con 2 GB** para RNF04 y ejecutar la sesión de aceptación con usuarios reales.
-4. **Definir el proceso de CI de RNF06:** el pipeline debe impedir desplegar cambios de scoring sin la suite de pruebas.
-5. **Confirmar con negocio los supuestos `[VALIDAR]`:** puntaje mínimo, fórmula de scoring, umbral de 3 s, inclusividad de RF07/RF08, 80 % de RF09 y distribución de pagos de RF21.
-6. **Modelar festivos y días hábiles reales** para el escalamiento T+1; el reloj actual solo avanza días calendario.
-7. **Agregar observabilidad y métricas de producción:** latencia real, tasa de rechazo, reintentos de notificación, pagos en conciliación y escalamientos.
-8. **Definir la política de retención de 5 años** y el almacenamiento inmutable de la bitácora para RNF05/RNF11.
-9. **Mantener `ServicioDesembolso` como componente `[SOPORTE]`** o convertirlo formalmente en caso de uso si el alcance del producto lo requiere.
+1. Incorporar una revisión de fixtures/helpers como criterio de salida antes
+   del congelamiento de pruebas.
+2. Mantener el estado de cada requisito separado del porcentaje de pruebas
+   aprobadas y documentar evidencia simulada frente a evidencia directa.
+3. Tratar RF11, RF26 y las reglas de monto/conciliación como pendientes hasta
+   disponer de confirmación normativa; no derivar comportamiento de una prueba
+   aislada.
+4. Al reportar rendimiento, conservar muestras, entorno, errores, percentiles
+   y duración; no extrapolar un lote acelerado a capacidad horaria o producción.
+5. Registrar la procedencia de prompts y aprobaciones, distinguiendo siempre
+   transcripción literal de resumen retrospectivo.
 
-### 10.4 Limitaciones
+### 10.6 Limitaciones pendientes
 
-- Los umbrales de rendimiento se midieron en memoria y no en infraestructura real.
-- El scoring es una fórmula determinista de apoyo, no un modelo validado estadísticamente.
-- No se ejecutaron sesiones alfa/beta/aceptación ni se obtuvo aprobación de negocio. Los umbrales de 9/10 clientes y cajera <2 min son criterios definidos, no resultados observados.
-- RNF02, RNF04, RNF05, RNF06, RNF09 y RNF11 requieren evidencia externa no obtenida; RNF03 no tiene medición de disponibilidad.
+- No hay fuente normativa original suficiente para resolver RF11, el plazo
+  hábil de RF26, `monto_conciliado` y montos de conciliación.
+- El rendimiento medido fue local, secuencial y en memoria. El plan sostenido
+  RNF03 no se ejecutó y no se midió disponibilidad del 99,5 %.
+- RNF02, RNF04, RNF05, RNF06, RNF09 y RNF11 requieren evidencia real externa o
+  durable; RNF07 espera aprobación de umbrales.
+- No se ejecutaron sesiones alfa/beta/aceptación con usuarios ni se encontró
+  aprobación formal de negocio o del docente.
+- El scoring es una fórmula determinista académica, no un modelo validado
+  estadísticamente.
 
 ---
 
@@ -926,11 +1009,21 @@ debe volver a registrar un documento que ya crea un helper.
 # Ejecutar toda la suite
 python -m pytest -q
 
-# Verificar el manifiesto vigente
+# Generar la evidencia JUnit de validación final
+python -m pytest -v --junitxml=docs/evidencia/validacion_final.xml
+
+# Validar herramientas independientes
+python -m unittest discover -s tools/tests -v
+
+# Verificar integridad histórica permitiendo solo ampliaciones post-build
+python tools/verificar_suite_historica.py --allow-post-build
+
+# Verificar el manifiesto vigente; reporta los agregados post-build como diferencias.
 python tools/verificar_congelamiento.py
 
-# Comparar con el congelamiento original y reconocer 183c9ba
-python tools/verificar_suite_historica.py
+# Comparar con el congelamiento original, reconocer 183c9ba y permitir solo
+# pruebas post-build autorizadas
+python tools/verificar_suite_historica.py --allow-post-build
 
 # Probar las herramientas sin modificar la suite histórica
 python -m unittest discover -s tools/tests -v
@@ -958,6 +1051,8 @@ Get-ChildItem docs/diagramas/*.mmd | ForEach-Object {
 | `a12ac4e` | Implementación de `src/` (dominio, aplicación e infraestructura). |
 | `183c9ba` | Corrección de las dos pruebas de aceptación y regeneración del manifiesto. |
 | `6fb93a0` | Validación: suite, rendimiento y complejidad ciclomática. |
+| `adb8d56` | Corrección 12: análisis de complejidad ciclomática y grafos de flujo. |
+| `7c82af5` | Corrección 13: consolidación de evidencia y bitácora del agente. |
 
 ### Anexo D — Supuestos `[VALIDAR]`
 

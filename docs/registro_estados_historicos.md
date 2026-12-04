@@ -2,7 +2,9 @@
 
 Este registro identifica estados de referencia locales para recuperar los
 manifiestos y archivos de prueba tal como existían en cada commit. Las
-referencias son etiquetas anotadas; no alteran commits ni se publican al remoto.
+referencias son etiquetas anotadas y no alteran commits. Se crearon primero
+localmente; su publicación remota es una operación separada y su resultado se
+documenta en el cierre final.
 
 ## Estados preservados
 
