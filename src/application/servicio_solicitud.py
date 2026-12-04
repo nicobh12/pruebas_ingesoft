@@ -103,7 +103,9 @@ class ServicioSolicitudCredito:
         for credito in self.creditos.activos_por_documento(documento):
             if (
                 credito.esta_activo()
-                and credito.porcentaje_pagado() < self.config.umbral_pagado
+                and not credito.alcanza_porcentaje_pagado(
+                    self.config.umbral_pagado
+                )
             ):
                 raise CreditoActivoBloquea(
                     "Existe un crédito activo con menos del 80 % pagado"

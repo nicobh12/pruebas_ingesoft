@@ -13,16 +13,27 @@ from .errores import DatosInvalidos
 
 @dataclass
 class Cuota:
+    """Cuota con abono a capital; el calculador lo informa explícitamente."""
+
     numero: int
     valor: Decimal
     fecha_vencimiento: date
     estado: EstadoCuota = EstadoCuota.VIGENTE
     codigo_soporte: Optional[str] = None
+    abono_capital: Optional[Decimal] = None
 
     def __post_init__(self) -> None:
         self.valor = Decimal(str(self.valor))
+        if self.abono_capital is None:
+            self.abono_capital = self.valor
+        else:
+            self.abono_capital = Decimal(str(self.abono_capital))
         if self.numero < 1 or self.valor <= 0:
             raise DatosInvalidos("Número y valor de cuota deben ser positivos")
+        if self.abono_capital <= 0 or self.abono_capital > self.valor:
+            raise DatosInvalidos(
+                "El abono a capital debe ser positivo y no superar el valor de cuota"
+            )
 
     def valor_pendiente(self) -> Decimal:
         """Information Expert: la cuota sabe si su valor sigue pendiente.

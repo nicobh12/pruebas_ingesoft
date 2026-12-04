@@ -33,15 +33,33 @@ class CalculadoraAmortizacion:
         plazo: int,
         fecha: date,
     ) -> list[Cuota]:
-        cuota = self.calcular_cuota(monto, tasa, plazo)
+        monto = Decimal(str(monto))
+        tasa = Decimal(str(tasa))
+        cuota_mensual = self.calcular_cuota(monto, tasa, plazo)
         cuotas: list[Cuota] = []
+        saldo_capital = monto
         for numero in range(1, plazo + 1):
+            interes = (saldo_capital * tasa).quantize(
+                Decimal("0.01"), rounding=ROUND_HALF_UP
+            )
+            if numero == plazo:
+                abono_capital = saldo_capital
+                valor_cuota = abono_capital + interes
+            else:
+                valor_cuota = cuota_mensual
+                abono_capital = (valor_cuota - interes).quantize(
+                    Decimal("0.01"), rounding=ROUND_HALF_UP
+                )
             cuotas.append(
                 Cuota(
                     numero=numero,
-                    valor=cuota,
+                    valor=valor_cuota,
                     fecha_vencimiento=self._sumar_meses(fecha, numero),
+                    abono_capital=abono_capital,
                 )
+            )
+            saldo_capital = (saldo_capital - abono_capital).quantize(
+                Decimal("0.01"), rounding=ROUND_HALF_UP
             )
         return cuotas
 

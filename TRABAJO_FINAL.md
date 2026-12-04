@@ -19,8 +19,8 @@
 | Casos de uso | CU01 Registrar cliente, CU02 Solicitar crédito, CU03 Evaluar solicitud, CU04 Pagar cuota |
 | Enfoque | Arquitectura en capas con puertos y adaptadores, dominio puro y pruebas automatizadas con pytest |
 | Código | `src/domain`, `src/application`, `src/infrastructure`; solo biblioteca estándar de Python |
-| Pruebas | 125 casos en `tests/`, escritos y congelados antes de construir |
-| Resultado | 125/125 pruebas en verde; V(G) verificada; rendimiento medido en entorno académico |
+| Pruebas | 125 históricas congeladas antes de construir; 7 regresiones post-construcción para RF09 |
+| Resultado | 132/132 pruebas actuales en verde; V(G) verificada; rendimiento medido en entorno académico |
 | Repositorio | Commits `03c4fd4` (congelamiento), `a12ac4e` (construcción), `183c9ba` (corrección de aceptación), `6fb93a0` (validación) |
 
 **Resumen.** El trabajo implementa la cadena de originación y cobro de un microcrédito: registrar y validar al cliente, solicitar el crédito con reglas de cupo, evaluar el riesgo con listas restrictivas y centrales, y registrar, conciliar y reversar pagos. La construcción se guió por pruebas escritas antes del código —30 % de la rúbrica— y por una aplicación explícita de GRASP. El resultado es un backend determinista, sin dependencias externas, con 26/26 RF y 11/11 RNF cubiertos por diseño, y con las salvedades de los requerimientos que exigen evidencia externa.
@@ -122,8 +122,8 @@ La cobertura resultante es 26/26 RF y 11/11 RNF, con las salvedades de RNF02, RN
 | Postcondición de éxito | `Solicitud` en `ENVIADA`, monto dentro del cupo, consentimiento de centrales y OTP válido si es asistida. |
 | Postcondición de fallo | No se crea la solicitud, o queda en `BORRADOR`/`PENDIENTE_DOCUMENTOS` con vigencia de 72 h. |
 | Flujo principal | Simular → validar cupo → mostrar cuota, total y tasa → confirmar datos → enviar → publicar evento para CU03. |
-| Extensiones | Crédito activo con menos de 80 % pagado; monto sobre cupo; modo asistido sin OTP; abandono con borrador; panel del asesor. |
-| Decisiones `[VALIDAR]` | RF07 inclusivo: `≤3× ingreso` y `≤$2.000.000`; RF08 mantiene el tope de $2M; RF09 exige 80 % sobre capital. |
+| Extensiones | Crédito activo con menos de 80 % del capital original amortizado; monto sobre cupo; modo asistido sin OTP; abandono con borrador; panel del asesor. |
+| Decisiones `[VALIDAR]` | RF07 inclusivo: `≤3× ingreso` y `≤$2.000.000`; RF08 mantiene el tope de $2M. RF09 confirmado: se mide capital amortizado y 80 % exacto permite solicitar. |
 
 ### 3.5 CU03 — Evaluar solicitud
 
@@ -232,13 +232,16 @@ classDiagram
         +numero
         +monto_aprobado
         +saldo_pendiente
+        +capital_amortizado
         +porcentaje_pagado()
+        +alcanza_porcentaje_pagado(umbral)
         +esta_activo()
         +cuotas_pendientes()
     }
     class Cuota {
         +numero
         +valor
+        +abono_capital
         +fecha_vencimiento
         +estado
         +valor_pendiente()
@@ -291,7 +294,7 @@ El diagrama completo, con servicios, puertos y dependencias, está en `docs/01_d
 |---|---|
 | `[VALIDAR]` | RF07 inclusivo: `≤3× ingreso` y `≤$2.000.000`. |
 | `[VALIDAR]` | RF08 mantiene el tope absoluto de $2.000.000. |
-| `[VALIDAR]` | RF09: crédito activo con cuotas pendientes y menos de 80 % del capital pagado bloquea. |
+| `[CONFIRMADO]` | RF09: el crédito activo bloquea mientras el capital original amortizado sea <80 %; al 80 % permite solicitar. Confirmación del usuario, 2026-12-03. |
 | `[VALIDAR]` | Puntaje mínimo 600, parametrizable; fórmula de scoring determinista. |
 | `[VALIDAR]` | RF21: un `Pago` para N cuotas con `distribucion_pendiente=True`. |
 | `[VALIDAR]` | CU01: “2 reintentos” = 3 intentos totales. |
@@ -887,14 +890,13 @@ Get-ChildItem docs/diagramas/*.mmd | ForEach-Object {
 
 1. RF07 inclusivo: `≤3× ingreso` y `≤$2.000.000`.
 2. RF08 mantiene el tope de $2.000.000.
-3. RF09: crédito activo con cuotas pendientes y 80 % sobre capital.
-4. Puntaje mínimo 600, parametrizable.
-5. Fórmula de scoring determinista y explicable.
-6. RF21: un `Pago` para N cuotas con `distribucion_pendiente=True`.
-7. CU01: “2 reintentos” = 3 intentos totales.
-8. Tasa mensual 2,00 % para fixtures.
-9. RNF07: umbral de 3 s.
-10. RNF09: alcance parcial en backend.
+3. Puntaje mínimo 600, parametrizable.
+4. Fórmula de scoring determinista y explicable.
+5. RF21: un `Pago` para N cuotas con `distribucion_pendiente=True`.
+6. CU01: “2 reintentos” = 3 intentos totales.
+7. Tasa mensual 2,00 % para fixtures.
+8. RNF07: umbral de 3 s.
+9. RNF09: alcance parcial en backend.
 
 ### Anexo E — Decisiones `[DISEÑO]`
 

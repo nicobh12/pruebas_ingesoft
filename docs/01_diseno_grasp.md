@@ -177,7 +177,9 @@ classDiagram
         +fecha_desembolso : date
         +estado : EstadoCredito
         +saldo_pendiente : Decimal
+        +capital_amortizado : Decimal
         +porcentaje_pagado() Decimal
+        +alcanza_porcentaje_pagado(umbral) bool
         +esta_activo() bool
         +cuotas_pendientes() list~Cuota~
         +siguiente_cuota() Cuota
@@ -186,6 +188,7 @@ classDiagram
     class Cuota {
         +numero : int
         +valor : Decimal
+        +abono_capital : Decimal
         +fecha_vencimiento : date
         +estado : EstadoCuota
         +valor_pendiente() Decimal
@@ -265,8 +268,8 @@ classDiagram
 | `Cliente` | Persona natural que solicita y gestiona microcréditos. | Documento único, nombre, celular verificado, correo, ingreso mensual, zona, autorización Ley 1581, estado KYC, intentos KYC, historial positivo. | Diccionario del consolidado; RF01, RF07, RF08, RF09, RF14, RF16. |
 | `Solicitud` | Petición formal de financiamiento. | Número, monto, plazo, fecha de envío, estado, autorización de centrales, asesor, evaluación, crédito. | Diccionario; CU02. |
 | `Evaluacion` | Registro de la decisión del motor o del analista. | Puntaje 0–1000, decisión, motivo de rechazo obligatorio si rechaza, fecha, origen. | Diccionario; RF02, RF11. |
-| `Credito` | Obligación creada tras la aprobación y el desembolso. | Número, monto aprobado, tasa mensual, fecha de desembolso, estado, cuotas. | Diccionario; CU03, CU04. |
-| `Cuota` | Obligación periódica de la tabla de amortización. | Número, valor, vencimiento, estado; valor pendiente y días de atraso. | Diccionario; RF06, RF18, RF25. |
+| `Credito` | Obligación creada tras la aprobación y el desembolso. | Número, monto aprobado (capital original), tasa mensual, fecha de desembolso, estado, cuotas y capital amortizado. | Diccionario; CU03, CU04, RF09. |
+| `Cuota` | Obligación periódica de la tabla de amortización. | Número, valor total, abono a capital, vencimiento, estado; valor pendiente y días de atraso. En cuotas construidas sin desglose, `abono_capital` toma el valor total; `CalculadoraAmortizacion` siempre informa el componente explícitamente. | Diccionario; RF06, RF09, RF18, RF25. |
 | `Pago` | Registro del abono monetario en cualquier canal. | ID único, monto, fecha, canal, estado de conciliación, cuotas aplicadas, distribución pendiente, escalado. | Diccionario; RF17–RF26. |
 | `PoliticaCupo` | Política variable de cupo (Strategy). | Multiplicador, tope absoluto y límite por ingreso. | RF07, RF08. |
 | `CupoEstandar` | Política base. | 3 × ingreso, tope $2.000.000. | RF07. |
@@ -285,7 +288,7 @@ classDiagram
 4. Una solicitud aprobada origina como máximo un crédito; un crédito tiene al menos una cuota.
 5. `Evaluacion.puntaje` está en [0, 1000]; si la decisión es `RECHAZADA`, `motivo_rechazo` no puede ser vacío.
 6. `Credito.saldo_pendiente` es la suma de `Cuota.valor_pendiente()` de sus cuotas.
-7. `Credito.porcentaje_pagado()` = `(monto_aprobado − saldo_pendiente) / monto_aprobado`, con `monto_aprobado > 0`.
+7. `Credito.capital_amortizado` es la suma de `Cuota.abono_capital` para cuotas en estado `PAGADA`; `porcentaje_pagado()` = `capital_amortizado / monto_aprobado`. RF09 permite solicitar cuando el capital amortizado alcanza al menos el 80 % del capital original, sin redondear para decidir la elegibilidad.
 8. `Pago.monto_pagado > 0` y se aplica al menos a una cuota del mismo crédito.
 9. Un pago con dos o más cuotas queda con `distribucion_pendiente = True` hasta que Tesorería defina la regla `[VALIDAR]`.
 10. `Pago.confirmar()` solo es válido desde `EN_CONCILIACION` y si `monto_pagado >= total_cuotas()`.
@@ -784,7 +787,7 @@ classDiagram
 
 - `[VALIDAR con riesgo]` RF07 es inclusivo: se acepta `monto ≤ 3 × ingreso` y `monto ≤ $2.000.000`.
 - `[VALIDAR con riesgo]` RF08 sube el multiplicador a 4, pero **mantiene** el tope de $2.000.000. No se elimina el tope.
-- `[VALIDAR con riesgo]` El “saldo pagado” de RF09 se calcula sobre capital: `(monto_aprobado − saldo_pendiente) / monto_aprobado`; el umbral es 80 % inclusive.
+- RF09 confirmado por el usuario el 2026-12-03: un crédito activo bloquea mientras el capital original amortizado sea inferior al 80 %; al 80 % exacto se permite continuar. Se mide el abono a capital de las cuotas pagadas, no la cantidad de cuotas ni el total de sus pagos.
 - `[VALIDAR con comercial]` El panel de RF05 muestra solicitudes en estado `ENVIADA` o `PENDIENTE_DOCUMENTOS` de la zona del asesor. “Pendiente” no está definido en el consolidado.
 - `[VALIDAR con tesorería]` Tasa mensual de fixture 2,00 % y amortización francesa; el valor es parametrizable y no se presenta como regla del negocio.
 - `[DISEÑO]` Se agrega `PENDIENTE_DOCUMENTOS` al enum de solicitud para RF15, aunque no aparece en el diccionario del consolidado.
@@ -1207,7 +1210,9 @@ classDiagram
 
     class Credito {
         +saldo_pendiente : Decimal
+        +capital_amortizado : Decimal
         +porcentaje_pagado() Decimal
+        +alcanza_porcentaje_pagado(umbral) bool
         +esta_activo() bool
         +cuotas_pendientes() list~Cuota~
     }
@@ -1215,6 +1220,7 @@ classDiagram
     class Cuota {
         +numero : int
         +valor : Decimal
+        +abono_capital : Decimal
         +estado : EstadoCuota
         +valor_pendiente() Decimal
         +dias_atraso(fecha) int
@@ -1300,7 +1306,7 @@ classDiagram
 |---|---|---|---|---|
 | **Controller** | `ControladorPagarCuota.identificar_cliente`, `registrar_pago`, `confirmar_conciliacion` | Recibe los eventos del CU04 y delega en dos servicios. | Mantiene la interfaz de la cajera separada de la conciliación y del cálculo de saldos. | Un controlador que hable con repositorios y genere el PDF. |
 | **Creator** | `ServicioPagoCuota.registrar_pago` crea `Pago`; `Credito` crea `Cuota` | El servicio registra el pago que abarca una o varias cuotas; el crédito compone sus cuotas. | El servicio tiene los datos de la transacción; el crédito tiene la tabla de amortización. | `Cuota` creando el `Pago` (no conoce el monto total ni el canal). |
-| **Information Expert** | `Credito.saldo_pendiente`, `Credito.porcentaje_pagado`, `Cuota.valor_pendiente`, `Pago.total_cuotas` | Cada objeto calcula lo que sus datos permiten. | Evita duplicar la suma de cuotas y el saldo en servicios. | Un servicio que recorra todas las listas y calcule todo. |
+| **Information Expert** | `Credito.saldo_pendiente`, `Credito.capital_amortizado`, `Credito.alcanza_porcentaje_pagado`, `Cuota.abono_capital`, `Cuota.valor_pendiente`, `Pago.total_cuotas` | Cada objeto calcula lo que sus datos permiten. | Evita duplicar la suma de cuotas, el capital amortizado y el saldo en servicios. | Un servicio que recorra todas las listas y calcule todo. |
 | **Polymorphism** | `GeneradorComprobante` (PDF/texto) y `Notificador` (SMS/WhatsApp/correo) | El comprobante y la notificación se asignan a interfaces con varias implementaciones. | RF22 y RNF10 admiten varios canales y formatos; el caso de uso no cambia. | `if canal == "SMS"` y generación de PDF dentro del servicio. |
 | **Pure Fabrication** | `ServicioPagoCuota`, `ServicioConciliacionPagos`, `ServicioRecordatorios`, `GeneradorComprobante` | Se inventan servicios para registro, conciliación, recordatorios y comprobante. | No son entidades del negocio; separan el flujo T+1 y la mora. | Poner la conciliación y los recordatorios dentro de `Pago`. |
 | **Indirection** | `Notificador`, `GeneradorComprobante`, `RepositorioPagos`, `Reloj`, `PublicadorEventos` | Los servicios dependen de puertos. | Permiten simular SMS, PDF, reloj y persistencia; desacoplan cobranza. | Llamadas directas a la pasarela y a `datetime.now()`. |
@@ -1365,14 +1371,14 @@ classDiagram
 | RF06 | Recordatorios 3/7 días | CU04 | `ServicioRecordatorios.recordatorios_pendientes` | Unidad, componente | Cubierto por diseño |
 | RF07 | Límite 3× ingreso y $2.000.000 | CU02 | `Solicitud.respeta_limite`, `CupoEstandar` | Unidad | Cubierto por diseño |
 | RF08 | Límite 4× por historial positivo | CU02 | `CupoHistorialPositivo` | Unidad | Cubierto por diseño `[VALIDAR]` |
-| RF09 | Bloqueo por crédito activo <80 % | CU02 | `Credito.porcentaje_pagado`, `ServicioSolicitudCredito.registrar` | Unidad, componente | Cubierto por diseño `[VALIDAR]` |
+| RF09 | Bloqueo por crédito activo con capital amortizado <80 % | CU02 | `Credito.capital_amortizado`, `Credito.alcanza_porcentaje_pagado`, `ServicioSolicitudCredito.registrar` | Unidad, componente | Cubierto con umbral inclusivo confirmado |
 | RF10 | Revisión manual por timeout | CU03 | `ConsultorCentralRiesgo`, `ServicioEvaluacionSolicitud.evaluar` | Componente | Cubierto por diseño |
 | RF11 | Motivo de rechazo inmutable | CU03 | `Evaluacion`, `BitacoraAuditoria.registrar` | Unidad, componente | Cubierto por diseño |
 | RF12 | Total a pagar con igual destaque | CU02 | `SimulacionCredito` (cuota y total) | Componente, interfaz | Cubierto por diseño |
 | RF13 | Explicación de la tasa E.A. | CU02 | `SimuladorCredito.simular` | Unidad, componente | Cubierto por diseño |
 | RF14 | Autorización de datos resumida | CU01 | `Cliente.autorizar_tratamiento`, `ServicioRegistroCliente.registrar` | Unidad, componente | Cubierto por diseño |
 | RF15 | Borrador 72 h | CU02 | `Solicitud`, `ServicioSolicitudCredito.guardar_borrador`, `Reloj` | Componente | Cubierto por diseño |
-| RF16 | OTP en diligenciamiento asistido | CU02 / CU06 | `ServicioOTP.validar`, `ServicioSolicitudCredito.registrar` | Componente, sistema | Cubierto por diseño |
+| RF16 | OTP en diligenciamiento asistido | CU02 | `ServicioOTP.validar`, `ServicioSolicitudCredito.registrar` | Componente, sistema | Cubierto por diseño |
 | RF17 | Bloqueo de recordatorios en conciliación | CU04 | `ServicioRecordatorios` | Unidad, componente | Cubierto por diseño |
 | RF18 | Confirmación provisional y definitiva | CU04 | `Pago`, `Cuota`, `ServicioPagoCuota`, `ServicioConciliacionPagos` | Unidad, componente, sistema | Cubierto por diseño |
 | RF19 | Registro inmediato del pago | CU04 | `ServicioPagoCuota.registrar_pago` | Componente, sistema | Cubierto por diseño |
@@ -1536,11 +1542,12 @@ La Fase 2 dibujará el grafo de flujo real, calculará V(G) por regiones, por ar
 
 ## 11. Supuestos y ambigüedades `[VALIDAR]`
 
+**RF09 confirmado por el usuario el 2026-12-03:** el umbral se calcula sobre el capital original amortizado; menos del 80 % bloquea y 80 % o más permite solicitar. Esta confirmación resuelve el supuesto A03.
+
 | ID | Supuesto | Impacto | Responsable de validar | Tratamiento en pruebas |
 |---|---|---|---|---|
 | A01 | RF07 es inclusivo: `≤ 3 × ingreso` y `≤ $2.000.000`. | Cambia el borde de aceptación. | Riesgo | Límites exactos y un peso arriba. |
 | A02 | RF08 mantiene el tope de $2.000.000; solo sube el multiplicador a 4. | Un cliente con historial no puede superar 2 M. | Riesgo | Caso con 4× > 2 M y tope. |
-| A03 | RF09: “activo” = desembolsado con cuotas no todas pagadas; “80 % pagado” sobre capital. | Bloquea o permite solicitudes. | Riesgo / Tesorería | 75 %, 80 %, sin crédito. |
 | A04 | Puntaje mínimo = 600, parametrizable. | Aprueba/rechaza. | Riesgo | 599, 600, 1000. |
 | A05 | Fórmula de scoring determinista, documentada, no normativa. | Puntajes de fixture. | Riesgo | Rango, monotonía, fixture. |
 | A06 | RF21: un `Pago` para N cuotas, `distribucion_pendiente=True`. | Saldo y confirmación. | Tesorería | Dos cuotas, un pago, sin distribución. |

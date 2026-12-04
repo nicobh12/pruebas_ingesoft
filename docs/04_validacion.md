@@ -164,3 +164,27 @@ La corrección posterior de `183c9ba` retiró la preparación redundante de amba
 pruebas y mantuvo sus aserciones; el reporte de Fase 3 registra después
 125/125. Esa suite corregida es distinta de la suite reproducida aquí en
 `a12ac4e`.
+
+## 9. Regresión posterior de RF09: capital amortizado
+
+El usuario confirmó el 2026-12-03 que RF09 mide el porcentaje del capital
+original amortizado: menos del 80 % bloquea CU02; 80 % exacto o más permite
+solicitar. El porcentaje de cuotas pagadas no es sustituto de esa medida.
+
+Antes de cambiar producción se ejecutaron las pruebas nuevas de
+`tests/post_build/test_rf09_capital_threshold.py`: **7 fallidas**, porque
+`Cuota` no representaba el abono a capital. Tras el cambio, la regresión
+completa obtuvo **132 passed**: los 125 casos históricos más 7 pruebas nuevas.
+Las ejecuciones post-construcción `CP-CU04-046` (tres límites),
+`CP-CU02-036` (tres decisiones de elegibilidad) y `CP-CU04-047` (generación
+del plan) distinguen 79,99 %, 80 % y 80,01 %, usan abonos a capital desiguales
+y comprueban que la amortización francesa conserva el principal.
+
+Los casos históricos CP-CU04-007/008/009, CP-CU02-022/023 y sus aserciones no
+se modificaron. Sus constructores crean cuotas iguales sin desglose de
+intereses; esos escenarios continúan pasando, pero por sí solos no distinguen
+capital amortizado de proporción de cuotas. Las regresiones nuevas están
+separadas como ampliación posterior; no se regeneró `tests/FROZEN.sha256`.
+La ampliación permanece fuera de la matriz congelada original; los verificadores
+históricos deben reportarla como archivo agregado, no como una modificación
+reconocida de las pruebas pre-construcción.

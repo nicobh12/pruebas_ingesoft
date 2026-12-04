@@ -33,12 +33,27 @@ class Credito:
             Decimal("0"),
         ).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
+    @property
+    def capital_amortizado(self) -> Decimal:
+        return sum(
+            (
+                cuota.abono_capital
+                for cuota in self.cuotas
+                if cuota.estado == EstadoCuota.PAGADA
+            ),
+            Decimal("0"),
+        ).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
     def porcentaje_pagado(self) -> Decimal:
         if self.monto_aprobado <= 0:
             return Decimal("0.00")
-        pagado = self.monto_aprobado - self.saldo_pendiente
-        return (pagado / self.monto_aprobado).quantize(
-            Decimal("0.01"), rounding=ROUND_HALF_UP
+        return self.capital_amortizado / self.monto_aprobado
+
+    def alcanza_porcentaje_pagado(self, umbral: Decimal) -> bool:
+        if self.monto_aprobado <= 0:
+            return False
+        return self.capital_amortizado >= (
+            self.monto_aprobado * Decimal(str(umbral))
         )
 
     def esta_activo(self) -> bool:
